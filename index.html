@@ -70,13 +70,13 @@
           <div>
             <h1 class="text-base font-bold leading-tight tracking-tight">号码与生肖统计</h1>
             <button id="btn-header-zodiac" class="text-[11px] text-slate-300 hover:text-white flex items-center gap-1 mt-0.5 active:opacity-75">
-              <span id="current-base-label">2026 丙午马年</span>
+              <span id="current-base-label">2026 丙午马年基准</span>
               <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
             </button>
           </div>
         </div>
         <div class="flex items-center gap-1.5">
-          <button id="btn-open-paste" class="px-2.5 py-1.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 active:scale-95 transition text-white text-xs font-semibold flex items-center gap-1">
+          <button id="btn-open-paste" class="px-2.5 py-1.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 active:scale-95 transition text-white text-xs font-semibold flex items-center gap-1 shrink-0 whitespace-nowrap">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
             粘贴录入
           </button>
@@ -92,7 +92,7 @@
       <div class="bg-gradient-to-br from-indigo-600 to-slate-800 rounded-2xl p-3.5 border border-white/10 shadow-inner">
         <div class="flex items-end justify-between">
           <div>
-            <div class="text-[11px] uppercase tracking-wider text-indigo-200/90 font-medium">当前总金额（号码 + 生肖）</div>
+            <div class="text-[11px] uppercase tracking-wider text-indigo-200/90 font-medium">当前总金额（号码 + 包肖）</div>
             <div class="text-3xl font-extrabold tabular-nums tracking-tight mt-0.5 flex items-baseline gap-1">
               <span class="text-lg font-semibold text-indigo-300">¥</span>
               <span id="total-grand">0</span>
@@ -129,7 +129,6 @@
             <span>仅看已填</span>
           </label>
         </div>
-
         <div id="numbers-grid" class="grid grid-cols-5 gap-2"></div>
       </section>
 
@@ -153,16 +152,14 @@
           </button>
         </div>
 
-        <!-- 12 生肖综合统计表 -->
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200/70 overflow-hidden">
           <div class="px-3.5 py-2.5 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
             <h2 class="text-sm font-bold text-slate-800">12 生肖综合统计</h2>
-            <span class="text-[11px] text-slate-400">包肖 + 号码汇总</span>
+            <span class="text-[11px] text-slate-400">包肖 + 号码映射汇总</span>
           </div>
           <div id="summary-zodiac-list" class="divide-y divide-slate-100"></div>
         </div>
 
-        <!-- 号码金额排行 -->
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200/70 overflow-hidden">
           <div class="px-3.5 py-2.5 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
             <h2 class="text-sm font-bold text-slate-800">号码金额排行</h2>
@@ -232,21 +229,20 @@
         <div class="flex items-center justify-between shrink-0">
           <div>
             <h3 class="text-base font-bold text-slate-900">粘贴批量录入</h3>
-            <p class="text-[11px] text-slate-500">支持生肖与号码混合、重复号码自动累加</p>
+            <p class="text-[11px] text-slate-500">支持前缀、元/斤等单位、跨逗号共享金额、重复累加</p>
           </div>
           <button id="btn-paste-close" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
           </button>
         </div>
 
-        <textarea id="paste-input" rows="4" placeholder="例如：鼠猴猪兔蛇各10元，31.43.11.47.20.32.44.04.16.28.14.26.28各5元" class="w-full rounded-2xl border-2 border-slate-200 bg-slate-50 p-3 text-sm focus:outline-none focus:border-indigo-500 focus:bg-white transition resize-none shrink-0"></textarea>
+        <textarea id="paste-input" rows="4" placeholder="例如：澳门：04.16.02.14各15斤，01.07.19各10斤，包蛇，鸡各60斤" class="w-full rounded-2xl border-2 border-slate-200 bg-slate-50 p-3 text-sm focus:outline-none focus:border-indigo-500 focus:bg-white transition resize-none shrink-0"></textarea>
 
         <div class="flex items-center justify-between text-xs shrink-0">
           <button id="btn-paste-sample" class="text-indigo-600 font-semibold hover:underline">填入示例</button>
           <div id="paste-summary-pill" class="text-slate-600 font-semibold tabular-nums">解析合计：¥0</div>
         </div>
 
-        <!-- 解析预览区 -->
         <div id="paste-preview" class="flex-1 overflow-y-auto rounded-2xl bg-slate-50 border border-slate-200/80 p-3 text-xs space-y-2 min-h-[90px]">
           <div class="text-slate-400 text-center py-4">粘贴或输入内容后将自动显示识别结果</div>
         </div>
@@ -299,7 +295,7 @@
       <div class="bg-white w-full max-w-xs rounded-3xl p-5 shadow-2xl space-y-4">
         <div class="text-center space-y-1.5">
           <h3 id="confirm-title" class="text-base font-bold text-slate-900">确认清空？</h3>
-          <p id="confirm-message" class="text-xs text-slate-500 leading-relaxed">清空后所有已录入的号码与生肖金额及流水将被重置，建议先导出备份。</p>
+          <p id="confirm-message" class="text-xs text-slate-500 leading-relaxed">清空后所有已录入的号码与包肖金额及流水将被重置，建议先导出备份。</p>
         </div>
         <div class="grid grid-cols-2 gap-2.5">
           <button id="btn-confirm-cancel" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition">取消</button>
@@ -449,8 +445,7 @@
     }
 
     // =========================================================================
-    // 智能文本解析器：支持生肖与号码混合、重复号码累加
-    // 示例：鼠猴猪兔蛇各10元，31.43.11.47.20.32.44.04.16.28.14.26.28各5元
+    // 智能文本解析器
     // =========================================================================
     function parseBatchText(rawText) {
       const numbers = {};
@@ -463,37 +458,58 @@
         .map(s => s.trim())
         .filter(Boolean);
 
-      const zodiacRegex = new RegExp(`[${ZODIACS.join('')}]`, 'g');
+      const zodiacClass = ZODIACS.join('');
+      const zodiacRegex = new RegExp(`[${zodiacClass}]`, 'g');
+      const prefixRegex = new RegExp(`^[^0-9${zodiacClass}]{1,12}[：:]\\s*`);
+      const amountRegex = /(?:各|每|均|共|包|计)?\s*¥?\s*(\d+(?:\.\d+)?)\s*(?:元|块|米|斤|两|注|点)?\s*$/;
 
-      for (const seg of segments) {
-        // 提取段尾或“各/每/均/共”后的金额（如 各10元、各5、每20块、¥50）
-        const amtMatch = seg.match(/(?:各|每|均|共|包|计)?\s*¥?\s*(\d+(?:\.\d+)?)\s*(?:元|块|米)?\s*$/);
-        if (!amtMatch) continue;
+      let pendingZodiacs = [];
+      let pendingNumbers = [];
+
+      for (const rawSeg of segments) {
+        const seg = rawSeg.replace(prefixRegex, '').trim();
+        if (!seg) continue;
+
+        const amtMatch = seg.match(amountRegex);
+        const zMatches = seg.match(zodiacRegex) || [];
+        const numPart = seg.replace(zodiacRegex, ' ');
+        const nMatches = (numPart.match(/\d{1,2}/g) || [])
+          .map(tok => parseInt(tok, 10))
+          .filter(n => n >= 1 && n <= 49);
+
+        if (!amtMatch) {
+          pendingZodiacs.push(...zMatches);
+          pendingNumbers.push(...nMatches);
+          continue;
+        }
+
         const amount = parseFloat(amtMatch[1]);
         if (isNaN(amount) || amount <= 0) continue;
 
         const targetPart = seg.slice(0, amtMatch.index).trim();
-        if (!targetPart) continue;
+        const segZodiacs = targetPart.match(zodiacRegex) || [];
+        const segNumPart = targetPart.replace(zodiacRegex, ' ');
+        const segNumbers = (segNumPart.match(/\d{1,2}/g) || [])
+          .map(tok => parseInt(tok, 10))
+          .filter(n => n >= 1 && n <= 49);
 
-        // 1. 匹配生肖
-        const zMatches = targetPart.match(zodiacRegex) || [];
-        for (const z of zMatches) {
+        const allZodiacs = [...pendingZodiacs, ...segZodiacs];
+        const allNumbers = [...pendingNumbers, ...segNumbers];
+
+        for (const z of allZodiacs) {
           zodiacs[z] = Math.round(((zodiacs[z] || 0) + amount) * 100) / 100;
           total += amount;
           count++;
         }
 
-        // 2. 去掉生肖字后，按分隔符提取 1~49 号码（保留重复项以支持累加）
-        const numPart = targetPart.replace(zodiacRegex, ' ');
-        const tokens = numPart.match(/\d{1,2}/g) || [];
-        for (const tok of tokens) {
-          const n = parseInt(tok, 10);
-          if (n >= 1 && n <= 49) {
-            numbers[n] = Math.round(((numbers[n] || 0) + amount) * 100) / 100;
-            total += amount;
-            count++;
-          }
+        for (const n of allNumbers) {
+          numbers[n] = Math.round(((numbers[n] || 0) + amount) * 100) / 100;
+          total += amount;
+          count++;
         }
+
+        pendingZodiacs = [];
+        pendingNumbers = [];
       }
 
       return {
@@ -517,7 +533,7 @@
       const nEntries = Object.entries(res.numbers).sort((a, b) => Number(a[0]) - Number(b[0]));
 
       if (!zEntries.length && !nEntries.length) {
-        box.innerHTML = `<div class="text-slate-400 text-center py-4">未识别到有效生肖/号码 + 金额（如：鼠猴各10元，01.02各5元）</div>`;
+        box.innerHTML = `<div class="text-slate-400 text-center py-4">未识别到有效生肖/号码 + 金额（如：鼠猴各10元，01.02各5斤）</div>`;
         return;
       }
 
@@ -537,7 +553,7 @@
           <div>
             <div class="text-[11px] font-bold text-emerald-700 mb-1">号码（${nEntries.length} 项，重复已合并）</div>
             <div class="flex flex-wrap gap-1.5">
-              ${nEntries.map(([n, a]) => `<span class="px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-900 font-semibold tabular-nums">${pad2(n)} +¥${fmtAmt(a)}</span>`).join('')}
+              ${nEntries.map(([n, a]) => `<span class="px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-900 font-semibold tabular-nums">${pad2(n)}号 +¥${fmtAmt(a)}</span>`).join('')}
             </div>
           </div>
         `);
@@ -575,6 +591,7 @@
         .map(([n, a]) => `${pad2(n)}号${fmtAmt(a)}`)
         .join(' ');
       const detail = [zText && `包肖(${zText})`, nText && `号(${nText})`].filter(Boolean).join(' / ');
+
       pushHistory({
         id: Date.now() + '-' + Math.random().toString(36).slice(2, 6),
         time: getTimeStr(),
@@ -587,7 +604,12 @@
       });
 
       saveState();
+
+      const pasteInput = document.getElementById('paste-input');
+      if (pasteInput) pasteInput.value = '';
+      updatePastePreview();
       document.getElementById('paste-modal').classList.add('hidden');
+
       renderAll();
       showToast(mode === 'add' ? `批量累加 ¥${fmtAmt(total)}` : `批量覆盖 ¥${fmtAmt(total)}`);
     }
@@ -790,10 +812,10 @@
           if (h.type === 'batch') {
             const modeLabel = h.mode === 'add' ? `批量累加 +${fmtAmt(h.amount)}` : `批量覆盖 ${fmtAmt(h.amount)}`;
             return `
-              <div class="min-w-0 flex-1">
-                <div>
+              <div class="px-4 py-2.5 flex items-center justify-between gap-2 text-xs">
+                <div class="min-w-0 flex-1">
                   <div class="font-bold text-slate-800">粘贴录入 · <span class="text-indigo-600">${modeLabel}</span></div>
-                  <div class="<div class="text-[10px] text-slate-400 tabular-nums mt-0.5 break-words">${h.time} · ${h.summary || ''}</div>
+                  <div class="text-[10px] text-slate-400 tabular-nums mt-0.5 break-words">${h.time} · ${h.summary || ''}</div>
                 </div>
                 <button data-undo-id="${h.id}" class="undo-btn shrink-0 whitespace-nowrap px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-600 font-semibold text-[11px] transition">撤销</button>
               </div>
@@ -803,11 +825,11 @@
           const modeLabel = h.mode === 'add' ? `累加 +${fmtAmt(h.amount)}` : h.mode === 'clear' ? '清零' : `设为 ${fmtAmt(h.amount)}`;
           return `
             <div class="px-4 py-2.5 flex items-center justify-between gap-2 text-xs">
-              <div>
+              <div class="min-w-0 flex-1">
                 <div class="font-bold text-slate-800">${label} · <span class="text-indigo-600">${modeLabel}</span></div>
                 <div class="text-[10px] text-slate-400 tabular-nums mt-0.5">${h.time} · ¥${fmtAmt(h.prevVal)} → ¥${fmtAmt(h.newVal)}</div>
               </div>
-              <button data-undo-id="${h.id}" class="undo-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-600 font-semibold text-[11px] transition shrink-0">撤销</button>
+              <button data-undo-id="${h.id}" class="undo-btn shrink-0 whitespace-nowrap px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-600 font-semibold text-[11px] transition">撤销</button>
             </div>
           `;
         }).join('');
@@ -1005,7 +1027,7 @@
       }
       ZODIACS.forEach((z) => {
         const a = Number(state.zodiacs[z]) || 0;
-        if (a > 0) rows.push(`包肖,${z},直接录入,${a}`);
+        if (a > 0) rows.push(`包肖,${z},包肖录入,${a}`);
       });
       downloadFile(`号肖统计_${new Date().toISOString().slice(0, 10)}.csv`, rows.join('\n'), 'text/csv;charset=utf-8;');
       showToast('已导出 CSV 文件');
@@ -1062,7 +1084,7 @@
       });
       document.getElementById('paste-input').addEventListener('input', updatePastePreview);
       document.getElementById('btn-paste-sample').addEventListener('click', () => {
-        document.getElementById('paste-input').value = '鼠猴猪兔蛇各10元，31.43.11.47.20.32.44.04.16.28.14.26.28各5元';
+        document.getElementById('paste-input').value = '澳门：04.16.02.14.22.10.08.44.06.42各15斤，01.07.19.13.25各10斤，包蛇，鸡各60斤';
         updatePastePreview();
       });
       document.getElementById('btn-paste-add').addEventListener('click', () => applyBatchPaste('add'));
