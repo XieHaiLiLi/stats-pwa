@@ -129,6 +129,54 @@
             <span>仅看已填</span>
           </label>
         </div>
+        <!-- 快捷批量录入：波色 / 头数 / 尾数 -->
+        <div class="bg-white rounded-2xl p-2.5 border border-slate-200/80 space-y-2">
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <span class="text-[10px] text-slate-400 shrink-0">波色</span>
+            <button data-group="color:red"
+              class="group-add-btn shrink-0 px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 text-xs font-semibold active:scale-95">红波</button>
+            <button data-group="color:blue"
+              class="group-add-btn shrink-0 px-2.5 py-1 rounded-lg bg-blue-50 text-blue-600 border border-blue-200 text-xs font-semibold active:scale-95">蓝波</button>
+            <button data-group="color:green"
+              class="group-add-btn shrink-0 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-600 border border-emerald-200 text-xs font-semibold active:scale-95">绿波</button>
+          </div>
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <span class="text-[10px] text-slate-400 shrink-0">头数</span>
+            <button data-group="head:0"
+              class="group-add-btn shrink-0 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold active:scale-95">0头</button>
+            <button data-group="head:1"
+              class="group-add-btn shrink-0 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold active:scale-95">1头</button>
+            <button data-group="head:2"
+              class="group-add-btn shrink-0 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold active:scale-95">2头</button>
+            <button data-group="head:3"
+              class="group-add-btn shrink-0 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold active:scale-95">3头</button>
+            <button data-group="head:4"
+              class="group-add-btn shrink-0 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold active:scale-95">4头</button>
+          </div>
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <span class="text-[10px] text-slate-400 shrink-0">尾数</span>
+            <button data-group="tail:0"
+              class="group-add-btn shrink-0 px-2 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-semibold active:scale-95">0尾</button>
+            <button data-group="tail:1"
+              class="group-add-btn shrink-0 px-2 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-semibold active:scale-95">1尾</button>
+            <button data-group="tail:2"
+              class="group-add-btn shrink-0 px-2 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-semibold active:scale-95">2尾</button>
+            <button data-group="tail:3"
+              class="group-add-btn shrink-0 px-2 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-semibold active:scale-95">3尾</button>
+            <button data-group="tail:4"
+              class="group-add-btn shrink-0 px-2 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-semibold active:scale-95">4尾</button>
+            <button data-group="tail:5"
+              class="group-add-btn shrink-0 px-2 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-semibold active:scale-95">5尾</button>
+            <button data-group="tail:6"
+              class="group-add-btn shrink-0 px-2 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-semibold active:scale-95">6尾</button>
+            <button data-group="tail:7"
+              class="group-add-btn shrink-0 px-2 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-semibold active:scale-95">7尾</button>
+            <button data-group="tail:8"
+              class="group-add-btn shrink-0 px-2 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-semibold active:scale-95">8尾</button>
+            <button data-group="tail:9"
+              class="group-add-btn shrink-0 px-2 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-semibold active:scale-95">9尾</button>
+          </div>
+        </div>
         <div id="numbers-grid" class="grid grid-cols-5 gap-2"></div>
       </section>
 
@@ -347,6 +395,17 @@
         if (getZodiacForNumber(i, baseZodiac) === zodiac) list.push(i);
       }
       return list;
+    }
+
+    function getNumbersByGroup(groupKey) {
+        const [type, val] = groupKey.split(':');
+        const list = [];
+        for (let i = 1; i <= 49; i++) {
+          if (type === 'color' && getBallColor(i) === val) list.push(i);
+          if (type === 'head' && Math.floor(i / 10) === Number(val)) list.push(i);
+          if (type === 'tail' && (i % 10) === Number(val)) list.push(i);
+        }
+        return list;
     }
 
     const pad2 = (n) => String(n).padStart(2, '0');
@@ -1067,6 +1126,19 @@
     }
 
     function bindEvents() {
+      document.querySelectorAll('.group-add-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const nums = getNumbersByGroup(btn.dataset.group);
+          const input = document.getElementById('paste-input');
+          input.value = nums.map(pad2).join('.') + '各';
+          document.getElementById('paste-modal').classList.remove('hidden');
+          updatePastePreview();
+          setTimeout(() => {
+            input.focus();
+            input.setSelectionRange(input.value.length, input.value.length);
+          }, 80);
+        });
+      });
       document.querySelectorAll('.nav-tab').forEach((btn) => {
         btn.addEventListener('click', () => switchTab(btn.dataset.tab));
       });
