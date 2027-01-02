@@ -421,18 +421,18 @@
 
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200/70 overflow-hidden">
           <div class="px-3.5 py-2.5 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
-            <h2 class="text-sm font-bold text-slate-800">12生肖统计</h2>
-            <span class="text-[11px] text-slate-400">生肖总金额</span>
-          </div>
-          <div id="summary-zodiac-list" class="divide-y divide-slate-100"></div>
-        </div>
-
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/70 overflow-hidden">
-          <div class="px-3.5 py-2.5 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
             <h2 class="text-sm font-bold text-slate-800">号码金额排行</h2>
             <button id="btn-toggle-all-num-summary" class="text-[11px] font-medium text-indigo-600">显示全部</button>
           </div>
           <div id="summary-number-list" class="divide-y divide-slate-100"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/70 overflow-hidden">
+          <div class="px-3.5 py-2.5 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
+            <h2 class="text-sm font-bold text-slate-800">12生肖统计</h2>
+            <span class="text-[11px] text-slate-400">生肖总金额</span>
+          </div>
+          <div id="summary-zodiac-list" class="divide-y divide-slate-100"></div>
         </div>
       </section>
 
@@ -1991,16 +1991,20 @@
       if (nRows.length === 0) {
         nList.innerHTML = `<div class="py-8 text-center text-xs text-slate-400">暂无已录入金额的号码</div>`;
       } else {
-        nList.innerHTML = nRows.map((r) => {
+        nList.innerHTML = nRows.map((r, idx) => {
           const cc = getBallColorClasses(r.color);
           const pct = Math.round((r.amt / maxN) * 100);
+          const x47Html = (idx < 24 && r.amt > 0)
+            ? `<span class="text-xs font-bold tabular-nums text-amber-600">（¥${fmtAmt(Math.round(r.amt * 47 * 100) / 100)}）</span>`
+            : '';
           return `
             <div class="px-3.5 py-2.5 flex items-center gap-3">
               <span class="w-8 h-8 rounded-xl ${cc.bg} text-white font-extrabold text-xs tabular-nums flex items-center justify-center shrink-0">${pad2(r.num)}</span>
               <div class="flex-1 min-w-0 space-y-1">
-                <div class="flex items-center justify-between text-xs">
-                  <span class="font-semibold text-slate-700">${r.z}</span>
-                  <span class="font-extrabold tabular-nums text-slate-900">¥${fmtAmt(r.amt)}</span>
+                <div class="flex items-center justify-between gap-2 text-xs">
+                  <span class="font-semibold text-slate-700 shrink-0">${r.z}</span>
+                  <span class="flex-1 text-center truncate">${x47Html}</span>
+                  <span class="font-extrabold tabular-nums text-slate-900 shrink-0">¥${fmtAmt(r.amt)}</span>
                 </div>
                 <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
                   <div class="h-full ${cc.bg} rounded-full" style="width: ${r.amt > 0 ? pct : 0}%"></div>
@@ -2415,7 +2419,7 @@
       });
       document.getElementById('paste-input').addEventListener('input', updatePastePreview);
       document.getElementById('btn-paste-sample').addEventListener('click', () => {
-        document.getElementById('paste-input').value = '澳特10-22-15-27各20米 31=100斤 （15）各25 15--60米\n澳1、10、11、13、16各五。平特二肖蛇羊一佰。\n包龙40包狗40 三连肖:虎狗猪。四连肖龙虎狗羊各40斤。';
+        document.getElementById('paste-input').value = '。。';
         updatePastePreview();
       });
       document.getElementById('btn-paste-add').addEventListener('click', () => applyBatchPaste('add'));
