@@ -553,7 +553,7 @@
         <div class="flex items-center justify-between shrink-0">
           <div>
             <h3 class="text-base font-bold text-slate-900">粘贴批量录入</h3>
-            <p class="text-[11px] text-slate-500">自动区分号码、生肖与数字/汉字金额...</p>
+            <p class="text-[11px] text-slate-500">自动区分号码、生肖与数字/汉字金额，忽略无关前后缀</p>
           </div>
           <button id="btn-paste-close"
             class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500">
@@ -2146,14 +2146,8 @@
         }
         const prevNumbers = structuredClone(state.numbers);
         const targets = modalContext.targets;
-        for (const n of targets) {
-          const prev = Number(state.numbers[n]) || 0;
-          const next = mode === 'clear' ? 0 : mode === 'add' ? prev + rawVal : rawVal;
-          if (next <= 0) delete state.numbers[n];
-          else state.numbers[n] = Math.round(next * 100) / 100;
-        }
         const perAmt = mode === 'clear' ? 0 : rawVal;
-        pushHistory({
+        const histEntry = {
           id: Date.now() + '-' + Math.random().toString(36).slice(2, 6),
           time: getTimeStr(),
           type: 'batch',
@@ -2161,9 +2155,22 @@
           mode,
           amount: perAmt * targets.length,
           summary: `各${fmtAmt(perAmt)} · ${targets.map(pad2).join(' ')}`,
-          prevNumbers
-        });
-        saveState();
+          prevNumbers,
+          operator: session?.username || '未知'
+        };
+        if (mode === 'add') {
+          const deltas = {};
+          for (const n of targets) deltas[n] = rawVal;
+          recordLedgerOp({ opType: 'delta', deltas }, histEntry);
+        } else {
+          for (const n of targets) {
+            const next = mode === 'clear' ? 0 : rawVal;
+            if (next <= 0) delete state.numbers[n];
+            else state.numbers[n] = Math.round(next * 100) / 100;
+          }
+          pushHistory(histEntry);
+          saveState();
+        }
         selectedNumbers.clear();
         closeInputModal();
         renderAll();
@@ -2185,10 +2192,7 @@
         newVal = mode === 'add' ? prevVal + rawVal : rawVal;
       }
 
-      if (newVal <= 0) delete state.numbers[target];
-      else state.numbers[target] = Math.round(newVal * 100) / 100;
-
-      pushHistory({
+      const singleHist = {
         id: Date.now() + '-' + Math.random().toString(36).slice(2, 6),
         time: getTimeStr(),
         type: 'number',
@@ -2196,10 +2200,17 @@
         mode,
         amount: mode === 'clear' ? 0 : rawVal,
         prevVal,
-        newVal
-      });
-
-      saveState();
+        newVal,
+        operator: session?.username || '未知'
+      };
+      if (mode === 'add') {
+        recordLedgerOp({ opType: 'delta', deltas: { [target]: rawVal } }, singleHist);
+      } else {
+        if (newVal <= 0) delete state.numbers[target];
+        else state.numbers[target] = Math.round(newVal * 100) / 100;
+        pushHistory(singleHist);
+        saveState();
+      }
       closeInputModal();
       renderAll();
       showToast(mode === 'clear' ? '已清零' : mode === 'add' ? `已累加 ¥${fmtAmt(rawVal)}` : `已设为 ¥${fmtAmt(newVal)}`);
@@ -2310,14 +2321,48 @@
       openConfirmModal(
         '确认清空全部数据？',
         '所有已录入的号码金额及操作流水都将被清空，此操作不可恢复。',
-        () => {
+        async () => {
           state.numbers = {};
           state.zodiacs = {};
           state.history = [];
           selectedNumbers.clear();
-          saveState();
+
+          const ledger = getCurrentLedger();
+          if (ledger) {
+            const cleanSnapshot = {
+              baseZodiac: state.baseZodiac,
+              numbers: {}
+            };
+            const cleanData = {
+              baseZodiac: state.baseZodiac,
+              numbers: {},
+              history: []
+            };
+            const ts = Date.now();
+            // 真正清空本地操作日志 ops 与历史流水，避免重放时旧流水重新出现
+            ledger.ops = {};
+            ledger.baseSnapshot = cleanSnapshot;
+            ledger.data = cleanData;
+            ledger.updatedAt = ts;
+            ledger.version = (ledger.version || 0) + 1;
+
+            saveCloudStoreLocal();
+            broadcastSync({ type: 'ledger_clear', ledgerId: ledger.id, operator: session?.username || '' });
+
+            if (cloudStore.cloudConfig?.enabled && normalizeFirebaseConfig(cloudStore.cloudConfig)) {
+              try {
+                await fbRequest('DELETE', `/ledgers/${ledger.id}/ops`);
+                await fbRequest('PUT', `/ledgers/${ledger.id}/baseSnapshot`, cleanSnapshot);
+                await fbRequest('PUT', `/ledgers/${ledger.id}/data`, cleanData);
+                await fbRequest('PATCH', `/ledgers/${ledger.id}`, { updatedAt: ts });
+              } catch (e) {
+                setSyncStatus('本地已清空，云端同步失败', false);
+              }
+            }
+          }
+
           renderAll();
-          showToast('已清空全部数据');
+          showToast('已清空全部数据与流水');
         }
       );
     }
@@ -2887,11 +2932,33 @@
       });
     }
 
+    let mobileHeartbeatTimer = null;
+    function setupMobileAutoResync() {
+      const resync = () => {
+        if (cloudStore.cloudConfig?.enabled && normalizeFirebaseConfig(cloudStore.cloudConfig)) {
+          pullFromCloud(true);
+          if (!fbConnected) startFirebaseStream();
+        }
+      };
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') resync();
+      });
+      window.addEventListener('focus', resync);
+      window.addEventListener('online', resync);
+      if (mobileHeartbeatTimer) clearInterval(mobileHeartbeatTimer);
+      mobileHeartbeatTimer = setInterval(() => {
+        if (document.visibilityState === 'visible' && !isSyncing && cloudStore.cloudConfig?.enabled && normalizeFirebaseConfig(cloudStore.cloudConfig)) {
+          pullFromCloud(true);
+        }
+      }, 10000);
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
       initManifest();
       bindEvents();
       bindAuthAndLedgerEvents();
       restartCloudPoller();
+      setupMobileAutoResync();
       if (cloudStore.cloudConfig?.enabled && normalizeFirebaseConfig(cloudStore.cloudConfig)) {
         pullFromCloud(true);
       }
