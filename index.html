@@ -1,0 +1,2903 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>号码与生肖金额统计</title>
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="号肖统计" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', 'system-ui', '-apple-system', '"PingFang SC"', '"Microsoft YaHei"', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    html,
+    body {
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    .pb-safe {
+      padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+    }
+
+    .pt-safe {
+      padding-top: max(0.75rem, env(safe-area-inset-top));
+    }
+
+    @keyframes slideUp {
+      from {
+        transform: translateY(100%);
+      }
+
+      to {
+        transform: translateY(0);
+      }
+    }
+
+    .animate-slide-up {
+      animation: slideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+      }
+
+      to {
+        opacity: 1;
+      }
+    }
+
+    .animate-fade-in {
+      animation: fadeIn 0.2s ease-out;
+    }
+  </style>
+</head>
+
+<body class="bg-gradient-to-br from-slate-100 via-indigo-50 to-slate-100 text-slate-900 font-sans antialiased selection:bg-indigo-200">
+  <!-- 登录 / 注册界面 -->
+  <div id="auth-screen" class="max-w-md mx-auto min-h-screen bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 flex flex-col justify-center px-5 py-10 relative">
+    <div class="text-center mb-7 space-y-2">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center text-indigo-200 font-extrabold text-2xl shadow-lg">统</div>
+      <h1 class="text-2xl font-extrabold text-white tracking-tight">号码与生肖统计</h1>
+      <p class="text-xs text-slate-300/90">多账号共享账本 · 邀请码准入 · 云端实时汇总同步</p>
+    </div>
+
+    <div class="bg-white rounded-3xl p-5 shadow-2xl space-y-4">
+      <div class="grid grid-cols-2 bg-slate-100 rounded-2xl p-1">
+        <button id="auth-tab-login" type="button" class="py-2 rounded-xl text-xs font-bold bg-white text-indigo-600 shadow-sm transition">账号登录</button>
+        <button id="auth-tab-register" type="button" class="py-2 rounded-xl text-xs font-bold text-slate-500 transition">注册新账号</button>
+      </div>
+
+      <!-- 登录表单 -->
+      <div id="auth-login-form" class="space-y-3">
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">账号</label>
+          <input id="login-username" type="text" autocomplete="username" placeholder="请输入账号"
+            class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition">
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">密码</label>
+          <input id="login-password" type="password" autocomplete="current-password" placeholder="请输入密码"
+            class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition">
+        </div>
+        <button id="btn-do-login" type="button"
+          class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-bold text-sm shadow-md shadow-indigo-200 transition">登录</button>
+        </div>
+      </div>
+
+      <!-- 注册表单 -->
+      <div id="auth-register-form" class="hidden space-y-3">
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">设置账号</label>
+          <input id="reg-username" type="text" autocomplete="username" placeholder="请输入新账号（字母/数字/中文）"
+            class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition">
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">设置密码</label>
+          <input id="reg-password" type="password" autocomplete="new-password" placeholder="至少 4 位密码"
+            class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition">
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">确认密码</label>
+          <input id="reg-password2" type="password" autocomplete="new-password" placeholder="再次输入密码"
+            class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition">
+        </div>
+        <button id="btn-do-register" type="button"
+          class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold text-sm shadow-md shadow-emerald-200 transition">注册并登录</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 账本选择 / 管理员控制台 -->
+  <div id="ledger-screen" class="hidden max-w-md mx-auto min-h-screen bg-slate-50 shadow-2xl flex flex-col">
+    <div class="bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 text-white pt-safe px-4 pb-5 rounded-b-[2rem] shadow-lg">
+      <div class="flex items-center justify-between">
+        <div>
+          <div class="text-[11px] text-indigo-300 font-semibold" id="lobby-role-label">当前账号</div>
+          <h2 class="text-lg font-extrabold tracking-tight" id="lobby-username">用户</h2>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button id="btn-lobby-sync" type="button"
+            class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-[11px] font-semibold text-slate-100 transition">立即同步</button>
+          <button id="btn-lobby-logout" type="button"
+            class="px-2.5 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-[11px] font-semibold text-rose-200 transition">退出登录</button>
+        </div>
+      </div>
+      <div id="lobby-sync-status" class="mt-2.5 text-[11px] text-emerald-300/90 flex items-center gap-1.5">
+        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        <span>本地实时共享已就绪（多标签页即时同步）</span>
+      </div>
+    </div>
+
+    <div class="flex-1 px-4 py-4 space-y-4 overflow-y-auto pb-10">
+      <!-- 通过邀请码进入账本 -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-2.5">
+        <h3 class="text-sm font-bold text-slate-800">输入邀请码进入账本</h3>
+        <div class="flex items-center gap-2">
+          <input id="input-invite-code" type="text" maxlength="10" placeholder="例如：A8K3M9"
+            class="flex-1 uppercase tracking-widest font-bold rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
+          <button id="btn-join-ledger" type="button"
+            class="shrink-0 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs font-bold transition">进入账本</button>
+        </div>
+      </div>
+
+      <!-- 管理员专属：新建账本 & 云端同步配置 -->
+      <div id="admin-panel" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-indigo-200/80 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-indigo-900">管理员 · 新建账本</h3>
+            <span class="text-[10px] px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-600 font-semibold">自动生成邀请码</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <input id="input-new-ledger-name" type="text" placeholder="输入账本名称，如：今晚澳特账本"
+              class="flex-1 rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
+            <button id="btn-create-ledger" type="button"
+              class="shrink-0 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs font-bold transition">新建</button>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+          <div class="px-4 py-3 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-800">全部账本管理</h3>
+            <span id="admin-ledger-count" class="text-[11px] text-slate-400">0 个账本</span>
+          </div>
+          <div id="admin-ledger-list" class="divide-y divide-slate-100"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-bold text-slate-800">Firebase 实时长连接设置</h3>
+              <p class="text-[11px] text-slate-500 mt-0.5">填入 Realtime Database 地址后启用 SSE 实时长连接，毫秒级推送且多人同时录入不覆盖</p>
+            </div>
+            <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer shrink-0">
+              <input id="chk-cloud-enabled" type="checkbox" class="rounded text-indigo-600 w-4 h-4">
+              <span>启用</span>
+            </label>
+          </div>
+          <input id="input-cloud-endpoint" type="url" placeholder="Firebase 地址，如 https://xxx.asia-southeast1.firebasedatabase.app"
+            class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
+          <input id="input-cloud-apikey" type="password" placeholder="可选：Database Secret（auth 参数）"
+            class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
+          <div class="grid grid-cols-3 gap-2">
+            <button id="btn-save-cloud-cfg" type="button" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold transition">保存并连接</button>
+            <button id="btn-cloud-push" type="button" class="py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold transition">上传云端</button>
+            <button id="btn-cloud-pull" type="button" class="py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold transition">拉取汇总</button>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+          <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-800">已注册账号</h3>
+            <span id="admin-user-count" class="text-[11px] text-slate-400">0 人</span>
+          </div>
+          <div id="admin-user-list" class="px-4 py-3 flex flex-wrap gap-1.5 text-xs"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-2.5">
+          <h3 class="text-sm font-bold text-slate-800">修改管理员密码</h3>
+          <input id="input-admin-old-pwd" type="password" placeholder="输入当前密码"
+            class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
+          <div class="grid grid-cols-2 gap-2">
+            <input id="input-admin-new-pwd" type="password" placeholder="新密码（至少4位）"
+              class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
+            <input id="input-admin-new-pwd2" type="password" placeholder="确认新密码"
+              class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
+          </div>
+          <button id="btn-change-admin-pwd" type="button"
+            class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 active:scale-[0.99] text-white text-xs font-bold transition">确认修改并同步云端</button>
+        </div>
+      </div>
+
+      <!-- 普通用户：我已加入的账本 -->
+      <div id="user-ledgers-panel" class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+        <div class="px-4 py-3 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
+          <h3 class="text-sm font-bold text-slate-800">我加入过的账本</h3>
+          <span id="user-ledger-count" class="text-[11px] text-slate-400">0 个</span>
+        </div>
+        <div id="user-ledger-list" class="divide-y divide-slate-100"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="app" class="hidden max-w-md mx-auto min-h-screen bg-slate-50 shadow-2xl relative flex flex-col">
+
+    <!-- 顶部总览仪表盘 -->
+    <header class="bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 text-white pt-safe px-4 pb-4 rounded-b-[2rem] shadow-xl sticky top-0 z-20">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2">
+          <div
+            class="w-8 h-8 rounded-xl bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center text-indigo-300 font-bold text-sm">
+            统
+          </div>
+          <div>
+            <h1 class="text-base font-bold leading-tight tracking-tight">号码与生肖统计</h1>
+            <button id="btn-header-zodiac"
+              class="text-[11px] text-slate-300 hover:text-white flex items-center gap-1 mt-0.5 active:opacity-75">
+              <span id="current-base-label">2027 丁未羊年基准</span>
+              <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button id="btn-open-paste"
+            class="px-2.5 py-1.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 active:scale-95 transition text-white text-xs font-semibold flex items-center gap-1 shrink-0 whitespace-nowrap">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+            </svg>
+            粘贴录入
+          </button>
+          <button id="btn-quick-copy" title="复制汇总"
+            class="p-2 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 transition text-slate-200">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+            </svg>
+          </button>
+          <button id="btn-quick-clear" title="清空数据"
+            class="p-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 active:scale-95 transition text-rose-300">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 mb-2.5 px-2.5 py-1.5 rounded-xl bg-white/10 border border-white/10 text-[11px]">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span id="app-sync-dot" class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+          <span id="app-ledger-name" class="font-bold text-white truncate">账本</span>
+          <button id="btn-copy-invite" type="button" class="shrink-0 px-1.5 py-0.5 rounded-md bg-indigo-500/40 hover:bg-indigo-500/60 text-indigo-100 font-mono font-bold transition" title="点击复制邀请码">------</button>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <span id="app-operator-name" class="text-slate-300 hidden sm:inline"></span>
+          <button id="btn-app-sync" type="button" class="px-2 py-0.5 rounded-md bg-emerald-500/30 hover:bg-emerald-500/50 text-emerald-100 font-semibold transition">同步</button>
+          <button id="btn-switch-ledger" type="button" class="px-2 py-0.5 rounded-md bg-white/15 hover:bg-white/25 text-white font-semibold transition">账本</button>
+        </div>
+      </div>
+
+      <div class="bg-gradient-to-br from-indigo-500 via-indigo-600 to-violet-800 rounded-2xl p-4 border border-white/10 shadow-inner">
+        <div class="flex items-end justify-between">
+          <div>
+            <div class="text-[11px] uppercase tracking-wider text-indigo-200/90 font-medium">当前号码总金额</div>
+            <div class="text-3xl font-extrabold tabular-nums tracking-tight mt-0.5 flex items-baseline gap-1">
+              <span class="text-lg font-semibold text-indigo-300">¥</span>
+              <span id="total-grand">0</span>
+            </div>
+          </div>
+          <div class="text-right text-xs space-y-1">
+            <div class="flex items-center justify-end gap-1.5 text-slate-200">
+              <span class="text-slate-400">已填号码</span>
+              <span id="total-filled-nums" class="font-bold tabular-nums text-emerald-300">0 个</span>
+            </div>
+            <div class="flex items-center justify-end gap-1.5 text-slate-200">
+              <span class="text-slate-400">号码总额</span>
+              <span id="total-numbers" class="font-bold tabular-nums text-amber-300">¥0</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- 主内容区域 -->
+    <main class="flex-1 px-3 pt-3 pb-28 overflow-y-auto">
+
+      <!-- 视图 1：按号码录入 -->
+      <section id="view-numbers" class="space-y-3">
+        <div class="flex items-center justify-between gap-2 px-1">
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <button data-color-filter="all"
+              class="color-filter-btn shrink-0 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-900 text-white transition">全部
+              49</button>
+            <button data-color-filter="red"
+              class="color-filter-btn shrink-0 px-2.5 py-1 rounded-full text-xs font-medium bg-white text-rose-600 border border-rose-200 transition">红波</button>
+            <button data-color-filter="blue"
+              class="color-filter-btn shrink-0 px-2.5 py-1 rounded-full text-xs font-medium bg-white text-blue-600 border border-blue-200 transition">蓝波</button>
+            <button data-color-filter="green"
+              class="color-filter-btn shrink-0 px-2.5 py-1 rounded-full text-xs font-medium bg-white text-emerald-600 border border-emerald-200 transition">绿波</button>
+            <button id="btn-toggle-multiselect"
+              class="shrink-0 px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 transition">多选</button>
+          </div>
+          <label class="flex items-center gap-1 text-xs text-slate-500 shrink-0 select-none cursor-pointer">
+            <input type="checkbox" id="chk-only-filled-num"
+              class="rounded text-indigo-600 focus:ring-indigo-500 w-3.5 h-3.5">
+            <span>仅看已填</span>
+          </label>
+        </div>
+
+        <!-- 快捷批量录入：头数 / 尾数（已移除波色行） -->
+        <div class="bg-white rounded-2xl p-2.5 border border-slate-200/80 space-y-2">
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <span class="text-[10px] text-slate-400 shrink-0">头数</span>
+            <button data-group="head:0"
+              class="group-add-btn shrink-0 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold active:scale-95">0头</button>
+            <button data-group="head:1"
+              class="group-add-btn shrink-0 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold active:scale-95">1头</button>
+            <button data-group="head:2"
+              class="group-add-btn shrink-0 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold active:scale-95">2头</button>
+            <button data-group="head:3"
+              class="group-add-btn shrink-0 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold active:scale-95">3头</button>
+            <button data-group="head:4"
+              class="group-add-btn shrink-0 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold active:scale-95">4头</button>
+          </div>
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <span class="text-[10px] text-slate-400 shrink-0">尾数</span>
+            <button data-group="tail:0"
+              class="group-add-btn shrink-0 px-2 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-semibold active:scale-95">0尾</button>
+            <button data-group="tail:1"
+              class="group-add-btn shrink-0 px-2 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-semibold active:scale-95">1尾</button>
+            <button data-group="tail:2"
+              class="group-add-btn shrink-0 px-2 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-semibold active:scale-95">2尾</button>
+            <button data-group="tail:3"
+              class="group-add-btn shrink-0 px-2 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-semibold active:scale-95">3尾</button>
+            <button data-group="tail:4"
+              class="group-add-btn shrink-0 px-2 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-semibold active:scale-95">4尾</button>
+            <button data-group="tail:5"
+              class="group-add-btn shrink-0 px-2 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-semibold active:scale-95">5尾</button>
+            <button data-group="tail:6"
+              class="group-add-btn shrink-0 px-2 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-semibold active:scale-95">6尾</button>
+            <button data-group="tail:7"
+              class="group-add-btn shrink-0 px-2 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-semibold active:scale-95">7尾</button>
+            <button data-group="tail:8"
+              class="group-add-btn shrink-0 px-2 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-semibold active:scale-95">8尾</button>
+            <button data-group="tail:9"
+              class="group-add-btn shrink-0 px-2 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-semibold active:scale-95">9尾</button>
+          </div>
+        </div>
+
+        <div id="numbers-grid" class="grid grid-cols-5 gap-2"></div>
+      </section>
+
+      <!-- 视图 2：按生肖选号录入（已取消包肖） -->
+      <section id="view-zodiacs" class="hidden space-y-3">
+        <div class="flex items-center justify-between px-1">
+          <span class="text-xs text-slate-500">点击生肖卡片选中其名下全部号码输入金额</span>
+          <span class="text-xs text-indigo-600 font-medium" id="zodiac-count-badge">已选 0 组</span>
+        </div>
+        <div id="zodiacs-grid" class="grid grid-cols-2 gap-2.5"></div>
+      </section>
+
+      <!-- 视图 3：统计汇总 -->
+      <section id="view-summary" class="hidden space-y-4">
+        <div class="grid grid-cols-3 gap-2">
+          <button id="btn-copy-summary-text" class="bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white text-xs font-semibold py-2.5 rounded-xl shadow-sm flex items-center justify-center transition">复制汇总
+          </button>
+          <button id="btn-open-merge-summary" class="bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white text-xs font-semibold py-2.5 rounded-xl shadow-sm flex items-center justify-center transition">合并汇总
+          </button>
+          <button id="btn-export-csv-top" class="bg-white border border-slate-200 hover:bg-slate-50 active:scale-[0.98] text-slate-700 text-xs font-semibold py-2.5 rounded-xl shadow-sm flex items-center justify-center transition">导出 CSV
+          </button>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/70 overflow-hidden">
+          <div class="px-3.5 py-2.5 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
+            <h2 class="text-sm font-bold text-slate-800">12生肖统计</h2>
+            <span class="text-[11px] text-slate-400">生肖总金额</span>
+          </div>
+          <div id="summary-zodiac-list" class="divide-y divide-slate-100"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/70 overflow-hidden">
+          <div class="px-3.5 py-2.5 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
+            <h2 class="text-sm font-bold text-slate-800">号码金额排行</h2>
+            <button id="btn-toggle-all-num-summary" class="text-[11px] font-medium text-indigo-600">显示全部</button>
+          </div>
+          <div id="summary-number-list" class="divide-y divide-slate-100"></div>
+        </div>
+      </section>
+
+      <!-- 视图 4：记录与设置 -->
+      <section id="view-settings" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/70 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-sm font-bold text-slate-800">当前账本与账号</h2>
+              <p class="text-[11px] text-slate-500 mt-0.5" id="settings-account-info">账号：- · 账本：-</p>
+            </div>
+            <button id="btn-settings-copy-invite" type="button" class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-[11px] font-bold font-mono">复制邀请码</button>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <button id="btn-settings-sync" type="button" class="py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold transition">立即同步</button>
+            <button id="btn-settings-switch-ledger" type="button" class="py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">切换账本</button>
+            <button id="btn-settings-logout" type="button" class="py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold transition">退出登录</button>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/70 space-y-3">
+          <div>
+            <h2 class="text-sm font-bold text-slate-800">当年本命生肖基准</h2>
+            <p class="text-[11px] text-slate-500 mt-0.5">决定 01, 13, 25, 37, 49 对应的生肖（其余按标准倒推）</p>
+          </div>
+          <select id="select-base-zodiac"
+            class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+        </div>
+
+        <!-- 历史操作流水（上限 300 条） -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/70 overflow-hidden">
+          <div class="px-4 py-3 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
+            <h2 class="text-sm font-bold text-slate-800">最近录入流水</h2>
+            <span id="history-count" class="text-[11px] text-slate-400">0 / 300 条</span>
+          </div>
+          <div id="history-list" class="divide-y divide-slate-100 max-h-80 overflow-y-auto"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/70 space-y-2.5">
+          <h2 class="text-sm font-bold text-slate-800">数据备份与恢复</h2>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btn-export-json"
+              class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-800 text-xs font-semibold transition">导出
+              JSON 备份</button>
+            <label
+              class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-800 text-xs font-semibold text-center cursor-pointer transition">
+              导入 JSON 备份
+              <input type="file" id="input-import-json" accept="application/json,.json" class="hidden">
+            </label>
+          </div>
+          <button id="btn-export-csv"
+            class="w-full py-2.5 px-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 active:scale-95 text-indigo-700 text-xs font-semibold transition">导出
+            CSV 表格（可用 Excel 打开）</button>
+          <button id="btn-clear-all-settings"
+            class="w-full py-2.5 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 active:scale-95 text-rose-600 text-xs font-semibold transition">清空全部当前数据</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- 多选浮动操作栏 -->
+    <div id="multiselect-bar" class="hidden fixed bottom-16 left-1/2 -translate-x-1/2 w-full max-w-md px-3 z-30">
+      <div
+        class="bg-slate-900 text-white rounded-2xl px-3.5 py-2.5 shadow-xl flex items-center justify-between gap-2 border border-white/10">
+        <div class="text-xs font-semibold">
+          已选 <span id="multiselect-count" class="text-indigo-300 font-extrabold tabular-nums">0</span> 个号码
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button id="btn-multiselect-clear-sel"
+            class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold">取消选择</button>
+          <button id="btn-multiselect-input"
+            class="px-3 py-1.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-xs font-bold">输入金额</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 底部固定 Tab 导航栏 -->
+    <nav
+      class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white/95 backdrop-blur border-t border-slate-200 px-2 pt-2 pb-safe z-30 flex items-center justify-around shadow-[0_-4px_20px_rgba(0,0,0,0.04)]">
+      <button data-tab="numbers"
+        class="nav-tab flex-1 flex flex-col items-center gap-0.5 py-1 text-indigo-600 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+        </svg>
+        <span class="text-[11px] font-semibold">号码</span>
+      </button>
+      <button data-tab="zodiacs"
+        class="nav-tab flex-1 flex flex-col items-center gap-0.5 py-1 text-slate-400 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+        </svg>
+        <span class="text-[11px] font-semibold">生肖</span>
+      </button>
+      <button data-tab="summary"
+        class="nav-tab flex-1 flex flex-col items-center gap-0.5 py-1 text-slate-400 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+        </svg>
+        <span class="text-[11px] font-semibold">汇总</span>
+      </button>
+      <button data-tab="settings"
+        class="nav-tab flex-1 flex flex-col items-center gap-0.5 py-1 text-slate-400 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+        <span class="text-[11px] font-semibold">设置</span>
+      </button>
+    </nav>
+
+    <!-- 智能粘贴批量录入抽屉 -->
+    <div id="paste-modal"
+      class="hidden fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 backdrop-blur-[2px] animate-fade-in">
+      <div
+        class="bg-white w-full max-w-md rounded-t-3xl p-5 pb-safe shadow-2xl animate-slide-up space-y-3.5 max-h-[88vh] flex flex-col">
+        <div class="flex items-center justify-between shrink-0">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">粘贴批量录入</h3>
+            <p class="text-[11px] text-slate-500">自动区分号码、生肖与数字/汉字金额...</p>
+          </div>
+          <button id="btn-paste-close"
+            class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+    
+        <textarea id="paste-input" rows="4"
+          placeholder="直接粘贴文本，自动识别号码、生肖和金额（支持汉字数字）..."
+          class="w-full rounded-2xl border-2 border-slate-200 bg-slate-50 p-3 text-sm focus:outline-none focus:border-indigo-500 focus:bg-white transition resize-none shrink-0"></textarea>
+
+        <div class="flex items-center justify-between text-xs shrink-0">
+          <button id="btn-paste-sample" class="text-indigo-600 font-semibold hover:underline">填入示例</button>
+          <div id="paste-summary-pill" class="text-slate-600 font-semibold tabular-nums">解析合计：¥0</div>
+        </div>
+
+        <div id="paste-preview"
+          class="flex-1 overflow-y-auto rounded-2xl bg-slate-50 border border-slate-200/80 p-3 text-xs space-y-2 min-h-[90px]">
+          <div class="text-slate-400 text-center py-4">粘贴或输入内容后将自动显示识别结果</div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 shrink-0 pt-1">
+          <button id="btn-paste-set"
+            class="py-3 rounded-xl bg-slate-800 hover:bg-slate-900 active:scale-95 text-white font-bold text-sm transition">覆盖识别项</button>
+          <button id="btn-paste-add"
+            class="py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-bold text-sm shadow-md shadow-indigo-200 transition">累加到现有</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 合并汇总文本抽屉 -->
+    <div id="merge-modal"
+      class="hidden fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 backdrop-blur-[2px] animate-fade-in">
+      <div
+        class="bg-white w-full max-w-md rounded-t-3xl p-5 pb-safe shadow-2xl animate-slide-up space-y-3.5 max-h-[88vh] flex flex-col">
+        <div class="flex items-center justify-between shrink-0">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">合并其他人汇总文本</h3>
+            <p class="text-[11px] text-slate-500">粘贴其他人手机复制的汇总文本，自动识别并累加到当前账单</p>
+          </div>
+          <button id="btn-merge-close"
+            class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+    
+        <textarea id="merge-input" rows="5" placeholder="把其他人发来的【号码统计汇总】整段粘贴到这里..."
+          class="w-full rounded-2xl border-2 border-slate-200 bg-slate-50 p-3 text-sm focus:outline-none focus:border-emerald-500 focus:bg-white transition resize-none shrink-0"></textarea>
+    
+        <div class="flex items-center justify-between text-xs shrink-0">
+          <span class="text-slate-400">支持一次粘贴多份汇总</span>
+          <div id="merge-summary-pill" class="text-emerald-700 font-semibold tabular-nums">待合并合计：¥0</div>
+        </div>
+    
+        <div id="merge-preview"
+          class="flex-1 overflow-y-auto rounded-2xl bg-slate-50 border border-slate-200/80 p-3 text-xs space-y-2 min-h-[90px]">
+          <div class="text-slate-400 text-center py-4">粘贴汇总文本后将自动显示识别到的号码与金额</div>
+        </div>
+    
+        <div class="grid grid-cols-2 gap-2 shrink-0 pt-1">
+          <button id="btn-merge-cancel"
+            class="py-3 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 font-bold text-sm transition">取消</button>
+          <button id="btn-merge-confirm"
+            class="py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-sm shadow-md shadow-emerald-200 transition">确认合并累加</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 底部单条 / 批量选号录入抽屉弹窗 -->
+    <div id="input-modal"
+      class="hidden fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 backdrop-blur-[2px] animate-fade-in">
+      <div class="bg-white w-full max-w-md rounded-t-3xl p-5 pb-safe shadow-2xl animate-slide-up space-y-4">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3 min-w-0">
+            <div id="modal-badge"
+              class="w-11 h-11 rounded-2xl flex items-center justify-center text-white font-extrabold text-lg shadow-sm shrink-0">
+              01</div>
+            <div class="min-w-0">
+              <div id="modal-title" class="text-base font-bold text-slate-900 truncate">号码 01</div>
+              <div id="modal-subtitle" class="text-xs text-slate-500 truncate">当前已录入：¥0</div>
+            </div>
+          </div>
+          <button id="btn-modal-close"
+            class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="relative">
+          <span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-xl">¥</span>
+          <input id="modal-input-amount" type="number" inputmode="decimal" placeholder="输入金额..."
+            class="w-full pl-9 pr-4 py-3.5 text-2xl font-extrabold tabular-nums bg-slate-50 border-2 border-slate-200 rounded-2xl focus:outline-none focus:border-indigo-500 focus:bg-white transition" />
+        </div>
+
+        <div class="grid grid-cols-4 gap-2">
+          <button data-quick="10"
+            class="quick-amt-btn py-2.5 rounded-xl bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 active:scale-95 text-sm font-bold text-slate-700 tabular-nums transition">+10</button>
+          <button data-quick="50"
+            class="quick-amt-btn py-2.5 rounded-xl bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 active:scale-95 text-sm font-bold text-slate-700 tabular-nums transition">+50</button>
+          <button data-quick="100"
+            class="quick-amt-btn py-2.5 rounded-xl bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 active:scale-95 text-sm font-bold text-slate-700 tabular-nums transition">+100</button>
+          <button data-quick="500"
+            class="quick-amt-btn py-2.5 rounded-xl bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 active:scale-95 text-sm font-bold text-slate-700 tabular-nums transition">+500</button>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 pt-1">
+          <button id="btn-modal-clear"
+            class="py-3 rounded-xl bg-rose-50 hover:bg-rose-100 active:scale-95 text-rose-600 font-bold text-sm transition">清零</button>
+          <button id="btn-modal-set"
+            class="py-3 rounded-xl bg-slate-800 hover:bg-slate-900 active:scale-95 text-white font-bold text-sm transition">覆盖设置</button>
+          <button id="btn-modal-add"
+            class="py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-bold text-sm shadow-md shadow-indigo-200 transition">累加金额</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 二次确认弹窗 -->
+    <div id="confirm-modal"
+      class="hidden fixed inset-0 z-50 flex items-center justify-center p-5 bg-slate-900/50 backdrop-blur-[2px] animate-fade-in">
+      <div class="bg-white w-full max-w-xs rounded-3xl p-5 shadow-2xl space-y-4">
+        <div class="text-center space-y-1.5">
+          <h3 id="confirm-title" class="text-base font-bold text-slate-900">确认清空？</h3>
+          <p id="confirm-message" class="text-xs text-slate-500 leading-relaxed">清空后所有已录入的号码金额及流水将被重置，建议先导出备份。</p>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button id="btn-confirm-cancel"
+            class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition">取消</button>
+          <button id="btn-confirm-ok"
+            class="py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm transition">确定清空</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast"
+      class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-[60] bg-slate-900/95 text-white px-4 py-2 rounded-full text-xs font-medium shadow-lg whitespace-nowrap animate-fade-in">
+      提示信息
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'lhc_stats_pwa_v1';
+    const MAX_HISTORY = 300;
+    const ZODIACS = ['鼠', '牛', '虎', '兔', '龙', '蛇', '马', '羊', '猴', '鸡', '狗', '猪'];
+    const ZODIAC_ICONS = {
+      '鼠': '🐭', '牛': '🐮', '虎': '🐯', '兔': '🐰',
+      '龙': '🐲', '蛇': '🐍', '马': '🐴', '羊': '🐑',
+      '猴': '🐵', '鸡': '🐔', '狗': '🐶', '猪': '🐷'
+    };
+
+    const RED_BALLS = new Set([1, 2, 7, 8, 12, 13, 18, 19, 23, 24, 29, 30, 34, 35, 40, 45, 46]);
+    const BLUE_BALLS = new Set([3, 4, 9, 10, 14, 15, 20, 25, 26, 31, 36, 37, 41, 42, 47, 48]);
+
+    function getBallColor(num) {
+      if (RED_BALLS.has(num)) return 'red';
+      if (BLUE_BALLS.has(num)) return 'blue';
+      return 'green';
+    }
+
+    function getBallColorClasses(color) {
+      if (color === 'red') return { bg: 'bg-rose-500', softBg: 'bg-rose-50', text: 'text-rose-600', border: 'border-rose-200', dot: 'bg-rose-500' };
+      if (color === 'blue') return { bg: 'bg-blue-500', softBg: 'bg-blue-50', text: 'text-blue-600', border: 'border-blue-200', dot: 'bg-blue-500' };
+      return { bg: 'bg-emerald-500', softBg: 'bg-emerald-50', text: 'text-emerald-600', border: 'border-emerald-200', dot: 'bg-emerald-500' };
+    }
+
+    function getZodiacForNumber(num, baseZodiac) {
+      const baseIndex = ZODIACS.indexOf(baseZodiac);
+      if (baseIndex === -1) return '羊';
+      const offset = (num - 1) % 12;
+      return ZODIACS[(baseIndex - offset + 12) % 12];
+    }
+
+    function getNumbersForZodiac(zodiac, baseZodiac) {
+      const list = [];
+      for (let i = 1; i <= 49; i++) {
+        if (getZodiacForNumber(i, baseZodiac) === zodiac) list.push(i);
+      }
+      return list;
+    }
+
+    function getNumbersByGroup(groupKey) {
+      const [type, val] = groupKey.split(':');
+      const list = [];
+      for (let i = 1; i <= 49; i++) {
+        if (type === 'color' && getBallColor(i) === val) list.push(i);
+        if (type === 'head' && Math.floor(i / 10) === Number(val)) list.push(i);
+        if (type === 'tail' && (i % 10) === Number(val)) list.push(i);
+      }
+      return list;
+    }
+
+    const pad2 = (n) => String(n).padStart(2, '0');
+    const fmtAmt = (n) => {
+      const val = Number(n) || 0;
+      return Number.isInteger(val)
+        ? val.toLocaleString('zh-CN')
+        : val.toLocaleString('zh-CN', { minimumFractionDigits: 1, maximumFractionDigits: 2 });
+    };
+
+    const CLOUD_STORE_KEY = 'lhc_cloud_store_v1';
+    const SESSION_KEY = 'lhc_session_v1';
+    const SYNC_CHANNEL_NAME = 'lhc_cloud_sync_v1';
+    const DEFAULT_CLOUD_CONFIG = {
+      enabled: true,
+      endpoint: 'https://haoxiao-sync-default-rtdb.asia-southeast1.firebasedatabase.app',
+      apiKey: ''
+    };
+
+    const defaultState = {
+      baseZodiac: '羊',
+      numbers: {},
+      zodiacs: {},
+      history: []
+    };
+
+    function simpleHash(str) {
+      let h = 2166136261;
+      const s = 'lhc_salt_' + String(str || '');
+      for (let i = 0; i < s.length; i++) {
+        h ^= s.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return 'h' + (h >>> 0).toString(16);
+    }
+
+    function generateInviteCode(existingCodes) {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let attempt = 0; attempt < 50; attempt++) {
+        code = '';
+        for (let i = 0; i < 6; i++) {
+          code += chars[Math.floor(Math.random() * chars.length)];
+        }
+        if (!existingCodes.has(code)) return code;
+      }
+      return 'L' + Date.now().toString(36).slice(-5).toUpperCase();
+    }
+
+    function loadCloudStore() {
+      try {
+        const raw = localStorage.getItem(CLOUD_STORE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            parsed.users = parsed.users || {};
+            parsed.ledgers = parsed.ledgers || {};
+            if (!parsed.cloudConfig || !parsed.cloudConfig.endpoint) {
+              parsed.cloudConfig = structuredClone(DEFAULT_CLOUD_CONFIG);
+            }
+            if (!parsed.users.admin) {
+              parsed.users.admin = {
+                username: 'admin',
+                passwordHash: simpleHash('admin123'),
+                role: 'admin',
+                createdAt: new Date().toISOString()
+              };
+            }
+            return parsed;
+          }
+        }
+      } catch (e) { }
+
+      // 首次初始化：创建管理员账号与默认演示账本（兼容旧版已录入数据）
+      let legacyData = null;
+      try {
+        const oldRaw = localStorage.getItem(STORAGE_KEY);
+        if (oldRaw) {
+          const old = JSON.parse(oldRaw);
+          if (old && (old.numbers || old.history)) {
+            legacyData = {
+              baseZodiac: old.baseZodiac || '羊',
+              numbers: old.numbers || {},
+              history: Array.isArray(old.history) ? old.history.slice(0, MAX_HISTORY) : []
+            };
+          }
+        }
+      } catch (e) { }
+
+      const defaultLedgerId = 'ledger_default';
+      const store = {
+        users: {
+          admin: {
+            username: 'admin',
+            passwordHash: simpleHash('admin123'),
+            role: 'admin',
+            createdAt: new Date().toISOString()
+          }
+        },
+        ledgers: {
+          [defaultLedgerId]: {
+            id: defaultLedgerId,
+            name: '默认共享账本',
+            inviteCode: '888888',
+            createdBy: 'admin',
+            createdAt: new Date().toISOString(),
+            updatedAt: Date.now(),
+            version: 1,
+            members: ['admin'],
+            data: legacyData || { baseZodiac: '羊', numbers: {}, history: [] }
+          }
+        },
+        cloudConfig: structuredClone(DEFAULT_CLOUD_CONFIG)
+      };
+      try { localStorage.setItem(CLOUD_STORE_KEY, JSON.stringify(store)); } catch (e) { }
+      return store;
+    }
+
+    function saveCloudStoreLocal() {
+      try {
+        localStorage.setItem(CLOUD_STORE_KEY, JSON.stringify(cloudStore));
+      } catch (e) {
+        showToast('本地存储已满或被禁用');
+      }
+    }
+
+    function loadSession() {
+      try {
+        const raw = sessionStorage.getItem(SESSION_KEY) || localStorage.getItem(SESSION_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function saveSession(sess) {
+      session = sess;
+      try {
+        if (sess) sessionStorage.setItem(SESSION_KEY, JSON.stringify(sess));
+        else sessionStorage.removeItem(SESSION_KEY);
+      } catch (e) { }
+    }
+
+    let cloudStore = loadCloudStore();
+    let session = loadSession();
+    let syncChannel = null;
+    let fbEventSource = null;
+    let fbReconnectTimer = null;
+    let isSyncing = false;
+    let fbConnected = false;
+
+    function normalizeFirebaseConfig(cfg) {
+      const c = cfg || {};
+      let raw = String(c.endpoint || '').trim();
+      let authToken = String(c.apiKey || '').trim();
+      if (!raw || !/^https:\/\//i.test(raw)) return null;
+      // 支持用户直接粘贴带 ?auth=xxx 或 /lhc_store.json 的完整地址
+      try {
+        const u = new URL(raw);
+        if (!authToken && u.searchParams.get('auth')) {
+          authToken = u.searchParams.get('auth');
+        }
+        let cleanPath = u.pathname.replace(/\/+$/, '');
+        cleanPath = cleanPath.replace(/\/lhc_store\.json$/i, '').replace(/\.json$/i, '');
+        return {
+          baseUrl: `${u.origin}${cleanPath}`.replace(/\/+$/, ''),
+          authToken
+        };
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function fbUrl(subPath = '') {
+      const cfg = normalizeFirebaseConfig(cloudStore.cloudConfig);
+      if (!cfg) return null;
+      const p = subPath ? (subPath.startsWith('/') ? subPath : '/' + subPath) : '';
+      const q = cfg.authToken ? `?auth=${encodeURIComponent(cfg.authToken)}` : '';
+      return `${cfg.baseUrl}/lhc_store${p}.json${q}`;
+    }
+
+    let state = structuredClone(defaultState);
+    let currentTab = 'numbers';
+    let colorFilter = 'all';
+    let onlyFilledNum = false;
+    let showAllNumSummary = false;
+    let multiSelectMode = false;
+    let selectedNumbers = new Set();
+    let modalContext = null;
+    let parsedBatchCache = { numbers: {}, total: 0, count: 0 };
+    let parsedMergeCache = { numbers: {}, total: 0, count: 0 };
+
+    function getCurrentLedger() {
+      if (!session || !session.currentLedgerId) return null;
+      return cloudStore.ledgers[session.currentLedgerId] || null;
+    }
+
+    function syncStateFromCurrentLedger() {
+      const ledger = getCurrentLedger();
+      if (!ledger) {
+        state = structuredClone(defaultState);
+        return;
+      }
+      // 优先从不可变操作日志 ops 按时间确定性重放汇总（多人并发零覆盖）
+      if (ledger.ops && typeof ledger.ops === 'object' && Object.keys(ledger.ops).length > 0) {
+        const opsList = Object.values(ledger.ops)
+          .filter(Boolean)
+          .sort((a, b) => (a.ts || 0) - (b.ts || 0) || String(a.id || '').localeCompare(String(b.id || '')));
+        const base = ledger.baseSnapshot || {};
+        const nums = structuredClone(base.numbers || {});
+        let baseZodiac = base.baseZodiac || ledger.data?.baseZodiac || '羊';
+        const history = [];
+
+        for (const op of opsList) {
+          if (op.opType === 'baseZodiac' && op.baseZodiac) {
+            baseZodiac = op.baseZodiac;
+          } else if (op.opType === 'delta' && op.deltas && typeof op.deltas === 'object') {
+            for (const [k, delta] of Object.entries(op.deltas)) {
+              const next = Math.round(((Number(nums[k]) || 0) + Number(delta)) * 100) / 100;
+              if (next <= 0) delete nums[k];
+              else nums[k] = next;
+            }
+          } else if (op.opType === 'set_map' && op.values && typeof op.values === 'object') {
+            for (const [k, val] of Object.entries(op.values)) {
+              const v = Math.round((Number(val) || 0) * 100) / 100;
+              if (v <= 0) delete nums[k];
+              else nums[k] = v;
+            }
+          } else if (op.opType === 'replace_all') {
+            if (op.baseZodiac) baseZodiac = op.baseZodiac;
+            for (const k of Object.keys(nums)) delete nums[k];
+            if (op.numbers && typeof op.numbers === 'object') {
+              for (const [k, val] of Object.entries(op.numbers)) {
+                const v = Math.round((Number(val) || 0) * 100) / 100;
+                if (v > 0) nums[k] = v;
+              }
+            }
+          }
+          if (op.historyEntry) {
+            history.unshift(op.historyEntry);
+          }
+        }
+        state = {
+          baseZodiac,
+          numbers: nums,
+          zodiacs: {},
+          history: history.slice(0, MAX_HISTORY)
+        };
+        ledger.data = {
+          baseZodiac,
+          numbers: structuredClone(nums),
+          history: state.history
+        };
+        return;
+      }
+
+      const d = ledger.data || {};
+      state = {
+        baseZodiac: d.baseZodiac || '羊',
+        numbers: structuredClone(d.numbers || {}),
+        zodiacs: {},
+        history: Array.isArray(d.history) ? structuredClone(d.history.slice(0, MAX_HISTORY)) : []
+      };
+    }
+
+    function loadState() {
+      syncStateFromCurrentLedger();
+      return state;
+    }
+
+    function broadcastSync(payload) {
+      try {
+        if (syncChannel) syncChannel.postMessage(payload);
+      } catch (e) { }
+    }
+
+    function setSyncStatus(text, ok = true) {
+      const lobbyStatus = document.getElementById('lobby-sync-status');
+      const dot = document.getElementById('app-sync-dot');
+      if (dot) {
+        dot.className = `w-2 h-2 rounded-full shrink-0 ${ok ? 'bg-emerald-400' : 'bg-amber-400'}`;
+      }
+      if (lobbyStatus) {
+        lobbyStatus.innerHTML = `<span class="w-2 h-2 rounded-full ${ok ? 'bg-emerald-400' : 'bg-amber-400'}"></span><span>${text}</span>`;
+      }
+    }
+
+    async function fbRequest(method, subPath, bodyObj) {
+      const url = fbUrl(subPath);
+      if (!url) return false;
+      const opts = { method };
+      if (bodyObj !== undefined) {
+        opts.headers = { 'Content-Type': 'application/json' };
+        opts.body = JSON.stringify(bodyObj);
+      }
+      const resp = await fetch(url, opts);
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      return resp.status === 204 ? true : await resp.json();
+    }
+
+    // 把 Firebase SSE 的 put/patch 精确应用到本地 cloudStore 路径上
+    function applyFirebasePatch(path, data, mode) {
+      const parts = String(path || '/').split('/').filter(Boolean);
+      if (parts.length === 0) {
+        if (data === null) return;
+        if (mode === 'put') {
+          if (data.users) cloudStore.users = data.users;
+          if (data.ledgers) cloudStore.ledgers = data.ledgers;
+        } else if (mode === 'patch' && data && typeof data === 'object') {
+          if (data.users) Object.assign(cloudStore.users, data.users);
+          if (data.ledgers) {
+            for (const [id, l] of Object.entries(data.ledgers)) {
+              if (l === null) delete cloudStore.ledgers[id];
+              else cloudStore.ledgers[id] = l;
+            }
+          }
+        }
+        return;
+      }
+
+      let cur = cloudStore;
+      for (let i = 0; i < parts.length - 1; i++) {
+        const key = parts[i];
+        if (!cur[key] || typeof cur[key] !== 'object') {
+          if (data === null) return;
+          cur[key] = {};
+        }
+        cur = cur[key];
+      }
+      const last = parts[parts.length - 1];
+      if (mode === 'put') {
+        if (data === null) delete cur[last];
+        else cur[last] = data;
+      } else if (mode === 'patch' && data && typeof data === 'object') {
+        if (!cur[last] || typeof cur[last] !== 'object') cur[last] = {};
+        for (const [k, v] of Object.entries(data)) {
+          if (v === null) delete cur[last][k];
+          else cur[last][k] = v;
+        }
+      }
+    }
+
+    function stopFirebaseStream() {
+      if (fbReconnectTimer) {
+        clearTimeout(fbReconnectTimer);
+        fbReconnectTimer = null;
+      }
+      if (fbEventSource) {
+        try { fbEventSource.close(); } catch (e) { }
+        fbEventSource = null;
+      }
+      fbConnected = false;
+    }
+
+    function startFirebaseStream() {
+      stopFirebaseStream();
+      const cfg = cloudStore.cloudConfig || {};
+      if (!cfg.enabled || !normalizeFirebaseConfig(cfg)) {
+        setSyncStatus('本地实时共享已就绪（多标签页即时同步）', true);
+        return;
+      }
+      const streamUrl = fbUrl('');
+      if (!streamUrl || typeof EventSource === 'undefined') {
+        setSyncStatus('当前环境不支持长连接，可点同步刷新', false);
+        return;
+      }
+
+      setSyncStatus('正在建立 Firebase 实时长连接...', false);
+      try {
+        const es = new EventSource(streamUrl);
+        fbEventSource = es;
+
+        const onDataEvent = (mode) => (ev) => {
+          try {
+            const payload = JSON.parse(ev.data);
+            if (!payload || typeof payload.path !== 'string') return;
+            applyFirebasePatch(payload.path, payload.data, mode);
+            saveCloudStoreLocal();
+            fbConnected = true;
+            setSyncStatus('实时长连接已在线 · ' + getTimeStr(), true);
+
+            if (session && session.currentLedgerId) {
+              if (!getCurrentLedger()) {
+                session.currentLedgerId = null;
+                saveSession(session);
+                showToast('当前账本已被管理员删除');
+                renderScreen();
+              } else {
+                syncStateFromCurrentLedger();
+                renderAll();
+              }
+            } else if (session) {
+              renderLedgerLobby();
+            }
+          } catch (e) { }
+        };
+
+        es.onopen = () => {
+          fbConnected = true;
+          setSyncStatus('实时长连接已在线 · ' + getTimeStr(), true);
+        };
+        es.addEventListener('put', onDataEvent('put'));
+        es.addEventListener('patch', onDataEvent('patch'));
+        es.addEventListener('cancel', () => {
+          fbConnected = false;
+          setSyncStatus('Firebase 规则拒绝访问，请检查权限', false);
+          stopFirebaseStream();
+        });
+        es.addEventListener('auth_revoked', () => {
+          fbConnected = false;
+          setSyncStatus('Firebase 密钥已失效，请重新配置', false);
+          stopFirebaseStream();
+        });
+        es.onerror = () => {
+          fbConnected = false;
+          setSyncStatus('长连接断开，正在自动重连...', false);
+          try { es.close(); } catch (e) { }
+          fbEventSource = null;
+          if (!fbReconnectTimer && cloudStore.cloudConfig?.enabled) {
+            fbReconnectTimer = setTimeout(() => {
+              fbReconnectTimer = null;
+              startFirebaseStream();
+            }, 3500);
+          }
+        };
+      } catch (e) {
+        setSyncStatus('长连接初始化失败，已保存本地', false);
+      }
+    }
+
+    function restartCloudPoller() {
+      startFirebaseStream();
+    }
+
+    async function pushToCloud(silent = true) {
+      const cfg = cloudStore.cloudConfig || {};
+      if (!cfg.enabled || !normalizeFirebaseConfig(cfg)) {
+        if (!silent) showToast('请先填写并启用 Firebase 地址');
+        return false;
+      }
+      isSyncing = true;
+      setSyncStatus('正在初始化上传到 Firebase...', false);
+      try {
+        await fbRequest('PUT', '', {
+          users: cloudStore.users,
+          ledgers: cloudStore.ledgers,
+          updatedAt: Date.now()
+        });
+        setSyncStatus('已上传并保持实时连接 · ' + getTimeStr(), true);
+        if (!silent) showToast('已初始化上传到 Firebase');
+        if (!fbConnected) startFirebaseStream();
+        return true;
+      } catch (e) {
+        setSyncStatus('Firebase 上传失败，请检查地址与规则', false);
+        if (!silent) showToast('上传失败，请检查 Firebase 地址与权限规则');
+        return false;
+      } finally {
+        isSyncing = false;
+      }
+    }
+
+    async function pushLedgerOp(ledgerId, op, baseSnapshotToSync) {
+      const cfg = cloudStore.cloudConfig || {};
+      if (!cfg.enabled || !normalizeFirebaseConfig(cfg)) return false;
+      try {
+        if (baseSnapshotToSync) {
+          await fbRequest('PUT', `/ledgers/${ledgerId}/baseSnapshot`, baseSnapshotToSync);
+        }
+        // 原子写入独立 op 节点，多人同时录入绝不互相覆盖
+        await fbRequest('PUT', `/ledgers/${ledgerId}/ops/${op.id}`, op);
+        await fbRequest('PATCH', `/ledgers/${ledgerId}`, { updatedAt: op.ts });
+        return true;
+      } catch (e) {
+        setSyncStatus('同步上传失败，已暂存本地', false);
+        return false;
+      }
+    }
+
+    async function pullFromCloud(silent = true) {
+      const cfg = cloudStore.cloudConfig || {};
+      if (!cfg.enabled || !normalizeFirebaseConfig(cfg)) {
+        cloudStore = loadCloudStore();
+        syncStateFromCurrentLedger();
+        if (session && session.currentLedgerId) renderAll();
+        else if (session) renderLedgerLobby();
+        if (!silent) showToast('已刷新本地共享账本');
+        return true;
+      }
+      isSyncing = true;
+      setSyncStatus('正在同步 Firebase 最新汇总...', false);
+      try {
+        const remote = await fbRequest('GET', '');
+        if (remote && typeof remote === 'object') {
+          if (remote.users) cloudStore.users = remote.users;
+          if (remote.ledgers) cloudStore.ledgers = remote.ledgers;
+          saveCloudStoreLocal();
+        }
+        setSyncStatus('实时长连接已在线 · ' + getTimeStr(), true);
+        if (session && session.currentLedgerId) {
+          if (!getCurrentLedger()) {
+            session.currentLedgerId = null;
+            saveSession(session);
+            showToast('当前账本已被管理员删除');
+            renderScreen();
+          } else {
+            syncStateFromCurrentLedger();
+            renderAll();
+            if (!silent) showToast('已拉取 Firebase 最新汇总');
+          }
+        } else if (session) {
+          renderLedgerLobby();
+          if (!silent) showToast('已拉取最新账本列表');
+        }
+        if (!fbConnected) startFirebaseStream();
+        return true;
+      } catch (e) {
+        setSyncStatus('Firebase 拉取失败，当前显示本地数据', false);
+        if (!silent) showToast('拉取失败，请检查 Firebase 地址与规则');
+        return false;
+      } finally {
+        isSyncing = false;
+      }
+    }
+
+    function handleRemoteSyncSignal(msg) {
+      cloudStore = loadCloudStore();
+      if (!session) return;
+      if (session.currentLedgerId) {
+        const cur = getCurrentLedger();
+        if (!cur) {
+          session.currentLedgerId = null;
+          saveSession(session);
+          showToast('当前账本已被管理员删除');
+          renderScreen();
+          return;
+        }
+        syncStateFromCurrentLedger();
+        renderAll();
+        if (msg && msg.ledgerId === session.currentLedgerId && msg.operator && msg.operator !== session.username) {
+          showToast(`已同步来自 ${msg.operator} 的更新`);
+        }
+      } else {
+        renderLedgerLobby();
+      }
+    }
+
+    function recordLedgerOp(opPayload, historyEntry) {
+      const ledger = getCurrentLedger();
+      if (!ledger) return;
+      let baseSnapshotToSync = null;
+      if (!ledger.ops || typeof ledger.ops !== 'object') {
+        ledger.ops = {};
+        if (!ledger.baseSnapshot) {
+          ledger.baseSnapshot = {
+            baseZodiac: ledger.data?.baseZodiac || state.baseZodiac || '羊',
+            numbers: structuredClone(ledger.data?.numbers || {})
+          };
+        }
+        baseSnapshotToSync = ledger.baseSnapshot;
+      }
+      const ts = Date.now();
+      const opId = `op_${ts}_${Math.random().toString(36).slice(2, 7)}`;
+      const op = {
+        id: opId,
+        ts,
+        operator: session?.username || '未知',
+        ...opPayload,
+        historyEntry: historyEntry || null
+      };
+      ledger.ops[opId] = op;
+      ledger.updatedAt = ts;
+      ledger.version = (ledger.version || 0) + 1;
+      syncStateFromCurrentLedger();
+      saveCloudStoreLocal();
+      broadcastSync({ type: 'ledger_update', ledgerId: ledger.id, operator: session?.username || '' });
+      pushLedgerOp(ledger.id, op, baseSnapshotToSync);
+    }
+
+    function saveState() {
+      const ledger = getCurrentLedger();
+      if (!ledger) return;
+      const latestHist = state.history[0] || null;
+      // 同步为 replace_all 节点，确保所有操作（覆盖/清零/撤销/切换生肖/导入备份）都能实时推送到每台设备
+      recordLedgerOp({
+        opType: 'replace_all',
+        numbers: structuredClone(state.numbers),
+        baseZodiac: state.baseZodiac
+      }, latestHist);
+      if (cloudStore.cloudConfig?.enabled && normalizeFirebaseConfig(cloudStore.cloudConfig)) {
+        fbRequest('PATCH', `/ledgers/${ledger.id}`, {
+          data: {
+            baseZodiac: state.baseZodiac,
+            numbers: structuredClone(state.numbers),
+            history: state.history.slice(0, MAX_HISTORY)
+          },
+          updatedAt: Date.now()
+        }).catch(() => {});
+      }
+    }
+
+    function pushHistory(entry) {
+      entry.operator = session?.username || '未知';
+      state.history.unshift(entry);
+      if (state.history.length > MAX_HISTORY) {
+        state.history.length = MAX_HISTORY;
+      }
+    }
+
+    function getTimeStr() {
+      const now = new Date();
+      return `${pad2(now.getHours())}:${pad2(now.getMinutes())}:${pad2(now.getSeconds())}`;
+    }
+
+    function initManifest() {
+      try {
+        const manifest = {
+          name: '号码与生肖金额统计',
+          short_name: '号肖统计',
+          start_url: '.',
+          display: 'standalone',
+          background_color: '#f8fafc',
+          theme_color: '#0f172a',
+          icons: [{
+            src: 'data:image/svg+xml;utf8,' + encodeURIComponent(
+              `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
+                <rect width="192" height="192" rx="40" fill="#0f172a"/>
+                <rect x="24" y="24" width="144" height="144" rx="28" fill="#4f46e5"/>
+                <text x="96" y="114" font-size="76" font-weight="bold" fill="white" text-anchor="middle" font-family="sans-serif">统</text>
+              </svg>`
+            ),
+            sizes: '192x192',
+            type: 'image/svg+xml'
+          }]
+        };
+        const link = document.createElement('link');
+        link.rel = 'manifest';
+        link.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
+        document.head.appendChild(link);
+      } catch (e) { }
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => el.classList.add('hidden'), 2000);
+    }
+
+    // =========================================================================
+    // 智能文本解析器 V3
+    // 专注精准识别：号码(1-49) + 金额、生肖 + 金额、波色 + 金额
+    // 忽略几连肖/平特肖/复式等玩法词与地区/标点/空格前后缀，支持数字与汉字数字
+    // =========================================================================
+    function parseChineseNumber(raw) {
+      if (raw == null) return NaN;
+      const s = String(raw).trim();
+      if (!s) return NaN;
+      if (/^\d+(?:\.\d+)?$/.test(s)) return Number(s);
+
+      if (s.includes('点')) {
+        const parts = s.split('点');
+        const intPart = parseChineseNumber(parts[0] || '零');
+        const digitMap = { '零':0,'〇':0,'一':1,'壹':1,'二':2,'贰':2,'两':2,'俩':2,'三':3,'叁':3,'四':4,'肆':4,'五':5,'伍':5,'六':6,'陆':6,'七':7,'柒':7,'八':8,'捌':8,'九':9,'玖':9 };
+        let frac = '';
+        for (const ch of (parts[1] || '')) {
+          if (ch in digitMap) frac += digitMap[ch];
+        }
+        return Number(`${intPart}.${frac || 0}`);
+      }
+
+      const digitMap = {
+        '零': 0, '〇': 0,
+        '一': 1, '壹': 1,
+        '二': 2, '贰': 2, '两': 2, '俩': 2,
+        '三': 3, '叁': 3,
+        '四': 4, '肆': 4,
+        '五': 5, '伍': 5,
+        '六': 6, '陆': 6,
+        '七': 7, '柒': 7,
+        '八': 8, '捌': 8,
+        '九': 9, '玖': 9
+      };
+      const unitMap = {
+        '十': 10, '拾': 10,
+        '百': 100, '佰': 100,
+        '千': 1000, '仟': 1000,
+        '万': 10000, '萬': 10000
+      };
+
+      const norm = s.replace(/廿/g, '二十').replace(/卅/g, '三十');
+      if (norm === '半') return 0.5;
+
+      let total = 0;
+      let section = 0;
+      let currentNum = 0;
+      let lastUnit = 1;
+      let hasToken = false;
+
+      for (let i = 0; i < norm.length; i++) {
+        const ch = norm[i];
+        if (ch in digitMap) {
+          currentNum = digitMap[ch];
+          hasToken = true;
+        } else if (ch in unitMap) {
+          const u = unitMap[ch];
+          hasToken = true;
+          if (u === 10000) {
+            section = (section + currentNum) * u;
+            total += section;
+            section = 0;
+          } else {
+            section += (currentNum === 0 ? 1 : currentNum) * u;
+          }
+          currentNum = 0;
+          lastUnit = u;
+        } else {
+          return NaN;
+        }
+      }
+
+      if (!hasToken) return NaN;
+      // 处理口语简写：一百五 = 150，一千二 = 1200
+      if (currentNum > 0 && lastUnit >= 100 && norm.length >= 2 && !(norm[norm.length - 2] in { '零':1, '〇':1 })) {
+        return total + section + currentNum * (lastUnit / 10);
+      }
+      return total + section + currentNum;
+    }
+
+    function parseBatchText(rawText) {
+      const numbers = {};
+      const directNumbers = {};
+      const expandedNumbers = {};
+      const zodiacTotals = {};
+      const waveTotals = {};
+      let total = 0;
+      let count = 0;
+
+      const round2 = (v) => Math.round(v * 100) / 100;
+      const addNum = (n, amount, source) => {
+        if (!Number.isFinite(n) || n < 1 || n > 49) return;
+        if (!Number.isFinite(amount) || amount <= 0) return;
+        numbers[n] = (numbers[n] || 0) + amount;
+        if (source === 'direct') directNumbers[n] = (directNumbers[n] || 0) + amount;
+        else expandedNumbers[n] = (expandedNumbers[n] || 0) + amount;
+        total += amount;
+        count++;
+      };
+
+      const Z_CHARS = ZODIACS.join('');
+      const CN_NUM = '[零〇一二两俩三四五六七八九十拾百佰千仟万萬廿卅]+';
+      const NUM_ANY = `(?:\\d+(?:\\.\\d{1,2})?|${CN_NUM})`;
+      const UNIT = '(?:元钱|块钱|块|元|米|斤|两|井|注|点|份|个|蚊|钱|圆)';
+      const KW_EACH = '(?:每组各数|每组各|每组|每个数各|每个数|每个号各|每个号|各数|各号|各个号|各个|各|每个|每|均|共|计)';
+
+      // 1. 规范化与无关前后缀/玩法词清理
+      let text = String(rawText || '')
+        .replace(/[\u200B-\u200D\uFEFF]/g, '')
+        .replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+        .replace(/[Ａ-Ｚａ-ｚ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+        .replace(/[￥]/g, '¥')
+        .replace(/[＝]/g, '=')
+        .replace(/[—–―－]/g, '-')
+        .replace(/[（]/g, '(')
+        .replace(/[）]/g, ')')
+        .replace(/[【]/g, '[')
+        .replace(/[】]/g, ']')
+        .replace(/[：]/g, ':')
+        .replace(/[，、；;]/g, ',')
+        .replace(/[。\r\n]+/g, ' ')
+        // 剔除期号标题（必须带“期”，避免误删号码）
+        .replace(/新?\s*\d{1,4}\s*期\s*(?:特码|正码|平码|号码|开奖)?/g, ' | ')
+        // 剔除地区/玩法无关前后缀
+        .replace(/(?:新澳门|老澳门|澳门特|澳特|新澳|老澳|澳门|香港特|港特|香港|港澳)(?:\s*[:])?\s*/g, ' | ')
+        .replace(/(?:今晚|本期|特码|正码|平码|买号|下单|下注|买|压|押|打|搞)(?:\s*[:])?\s*/g, ' | ')
+        // 忽略几连肖、平特肖、五肖、复四、复三等玩法词（保留其后的生肖）
+        .replace(/(?:平特[一二三四五六123456]?肖?|[一二三四五六123456]连肖|复[一二三四五六123456]肖?|复式|[一二三四五六123456]肖|连肖|平特|组选|胆拖)\s*[:：,]?\s*/g, ' ')
+        // 单独出现的“澳/港”（如 澳1、10... 或 澳：五肖）
+        .replace(/(?:^|[\s|,:\-])[澳港](?=\s*[:\d(鼠牛虎兔龙蛇马羊猴鸡狗猪红蓝绿包])/g, ' | ');
+
+      const parseTargetSegment = (rawTarget, amount) => {
+        const cleaned = String(rawTarget || '')
+          .replace(/[|]/g, ' ')
+          .replace(/^[\s,.;:、()[\]\-=+]+|[\s,.;:、()[\]\-=+]+$/g, '');
+        if (!cleaned) return false;
+        let matched = false;
+
+        // 波色
+        for (const wave of ['红波', '蓝波', '绿波']) {
+          if (cleaned.includes(wave)) {
+            waveTotals[wave] = (waveTotals[wave] || 0) + amount;
+            const color = wave === '红波' ? 'red' : wave === '蓝波' ? 'blue' : 'green';
+            getNumbersByGroup('color:' + color).forEach(n => addNum(n, amount, 'wave'));
+            matched = true;
+          }
+        }
+
+        // 生肖
+        const zRe = new RegExp(`[${Z_CHARS}]`, 'g');
+        const zMatches = cleaned.match(zRe) || [];
+        zMatches.forEach(z => {
+          zodiacTotals[z] = (zodiacTotals[z] || 0) + amount;
+          getNumbersForZodiac(z, state.baseZodiac).forEach(n => addNum(n, amount, 'zodiac'));
+          matched = true;
+        });
+
+        // 号码（1-49），移除波色、生肖与说明词后提取
+        const numText = cleaned
+          .replace(/红波|蓝波|绿波/g, ' ')
+          .replace(zRe, ' ')
+          .replace(/(?:每组各数|每组各|每组|每个数各|每个数|每个号各|每个号|各数|各号|各个|各|每个|每|均|共|计|包|号|码)/g, ' ');
+        const numTokens = numText.match(/(?<!\d)0?\d{1,2}(?!\d)/g) || [];
+        numTokens.map(Number).filter(n => n >= 1 && n <= 49).forEach(n => {
+          addNum(n, amount, 'direct');
+          matched = true;
+        });
+        return matched;
+      };
+
+      // 2. 处理“包”生肖：例如 包龙40、包狗40、包虎兔各20元
+      const baoRegex = new RegExp(
+        `包\\s*([${Z_CHARS}](?:[\\s,\\-./、]*[${Z_CHARS}])*)\\s*(?:${KW_EACH}|=|--)?\\s*¥?\\s*(${NUM_ANY})\\s*${UNIT}?`,
+        'g'
+      );
+      text = text.replace(baoRegex, (full, zStr, amtStr) => {
+        const amt = parseChineseNumber(amtStr);
+        const zs = zStr.match(new RegExp(`[${Z_CHARS}]`, 'g')) || [];
+        if (Number.isFinite(amt) && amt > 0 && zs.length) {
+          zs.forEach(z => {
+            zodiacTotals[z] = (zodiacTotals[z] || 0) + amt;
+            getNumbersForZodiac(z, state.baseZodiac).forEach(n => addNum(n, amt, 'zodiac'));
+          });
+          return ' | ';
+        }
+        return full;
+      });
+
+      // 3. 处理明确的单对分隔符：31=100斤、43=100斤、15--60米、（15）=25、猴=50
+      const pairRegex = new RegExp(
+        `(\\(\\s*0?\\d{1,2}\\s*\\)|(?<!\\d)0?\\d{1,2}(?!\\d)|红波|蓝波|绿波|[${Z_CHARS}])` +
+        `\\s*(?:={1,2}|-{2,})\\s*¥?\\s*(${NUM_ANY})\\s*${UNIT}?`,
+        'g'
+      );
+      text = text.replace(pairRegex, (full, targetRaw, amtStr) => {
+        const amt = parseChineseNumber(amtStr);
+        if (!Number.isFinite(amt) || amt <= 0) return full;
+        const ok = parseTargetSegment(targetRaw, amt);
+        return ok ? ' | ' : full;
+      });
+
+      // 4. 常规组 + 金额扫描
+      //    额外支持“生肖 + 汉字数字”无关键词/单位形式（如 蛇羊一佰）
+      const amountRe = new RegExp(
+        `(?:(${KW_EACH})\\s*¥?\\s*(${NUM_ANY})\\s*${UNIT}?` +
+        `|¥\\s*(${NUM_ANY})\\s*${UNIT}?` +
+        `|(${NUM_ANY})\\s*(${UNIT})` +
+        `|(?<=[${Z_CHARS}])\\s*(${CN_NUM})\\s*${UNIT}?)`,
+        'g'
+      );
+
+      let cursor = 0;
+      let m;
+      while ((m = amountRe.exec(text)) !== null) {
+        const rawAmt = m[2] || m[3] || m[4] || m[6];
+        const amt = parseChineseNumber(rawAmt);
+        if (!Number.isFinite(amt) || amt <= 0) continue;
+
+        const targetSlice = text.slice(cursor, m.index);
+        cursor = amountRe.lastIndex;
+
+        const parts = targetSlice.split('|').map(p => p.trim()).filter(Boolean);
+        const effectiveTarget = parts.length ? parts[parts.length - 1] : '';
+        parseTargetSegment(effectiveTarget, amt);
+      }
+
+      return {
+        numbers: Object.fromEntries(Object.entries(numbers).map(([k, v]) => [k, round2(v)])),
+        directNumbers: Object.fromEntries(Object.entries(directNumbers).map(([k, v]) => [k, round2(v)])),
+        expandedNumbers: Object.fromEntries(Object.entries(expandedNumbers).map(([k, v]) => [k, round2(v)])),
+        zodiacTotals: Object.fromEntries(Object.entries(zodiacTotals).map(([k, v]) => [k, round2(v)])),
+        waveTotals: Object.fromEntries(Object.entries(waveTotals).map(([k, v]) => [k, round2(v)])),
+        total: round2(total),
+        count
+      };
+    }
+
+    function updatePastePreview() {
+      const text = document.getElementById('paste-input').value;
+      const res = parseBatchText(text);
+      parsedBatchCache = res;
+
+      document.getElementById('paste-summary-pill').textContent =
+        `解析合计：¥${fmtAmt(res.total)}（${res.count} 笔号码分配）`;
+
+      const box = document.getElementById('paste-preview');
+      const entries = Object.entries(res.numbers).sort((a, b) => Number(a[0]) - Number(b[0]));
+      const directEntries = Object.entries(res.directNumbers || {}).sort((a, b) => Number(a[0]) - Number(b[0]));
+      const expandedEntries = Object.entries(res.expandedNumbers || {}).sort((a, b) => Number(a[0]) - Number(b[0]));
+      const zodiacEntries = Object.entries(res.zodiacTotals || {});
+      const waveEntries = Object.entries(res.waveTotals || {});
+
+      if (!entries.length) {
+        box.innerHTML = `<div class="text-slate-400 text-center py-4">未识别到有效号码/波色/生肖 + 金额</div>`;
+        return;
+      }
+
+      const colorClass = n => {
+        const c = getBallColor(Number(n));
+        return c === 'red'
+          ? 'bg-rose-100 text-rose-700 border-rose-200'
+          : c === 'blue'
+            ? 'bg-blue-100 text-blue-700 border-blue-200'
+            : 'bg-emerald-100 text-emerald-700 border-emerald-200';
+      };
+
+      box.innerHTML = `
+        ${zodiacEntries.length ? `<section class="mb-3"><div class="text-[11px] font-bold text-violet-700 mb-1">生肖分配（每个生肖对应全部号码均已增加）</div><div class="flex flex-wrap gap-1.5">${zodiacEntries.map(([z, a]) => `<span class="px-2 py-1 rounded-lg bg-violet-100 text-violet-800 border border-violet-200 font-semibold">${z}肖 +¥${fmtAmt(a)}/号</span>`).join('')}</div></section>` : ''}
+        ${waveEntries.length ? `<section class="mb-3"><div class="text-[11px] font-bold text-slate-600 mb-1">波色分配（已展开为号码）</div><div class="flex flex-wrap gap-1.5">${waveEntries.map(([w, a]) => `<span class="px-2 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold">${w} +¥${fmtAmt(a)}/号</span>`).join('')}</div></section>` : ''}
+        ${directEntries.length ? `<section class="mb-3"><div class="text-[11px] font-bold text-sky-700 mb-1">直接号码（${directEntries.length} 个）</div><div class="flex flex-wrap gap-1.5">${directEntries.map(([n, a]) => `<span class="px-2 py-1 rounded-lg border border-sky-200 bg-sky-50 text-sky-800 font-bold tabular-nums">${pad2(n)}号 +¥${fmtAmt(a)}</span>`).join('')}</div></section>` : ''}
+        ${expandedEntries.length ? `<section class="mb-3"><div class="text-[11px] font-bold text-violet-700 mb-1">生肖/波色展开号码</div><div class="flex flex-wrap gap-1.5">${expandedEntries.map(([n, a]) => `<span class="px-2 py-1 rounded-lg border ${colorClass(n)} font-bold tabular-nums">${pad2(n)}号 +¥${fmtAmt(a)}</span>`).join('')}</div></section>` : ''}
+        <section><div class="text-[11px] font-bold text-slate-700 mb-1">最终号码合计（${entries.length} 项）</div>
+        <div class="flex flex-wrap gap-1.5">${entries.map(([n, a]) => `<span class="px-2 py-1 rounded-lg border ${colorClass(n)} font-bold tabular-nums">${pad2(n)}号 +¥${fmtAmt(a)}</span>`).join('')}</div></section>`;
+    }
+
+    function applyBatchPaste(mode) {
+      const { numbers, total, count } = parsedBatchCache;
+      if (!count) {
+        showToast('没有可录入的识别结果');
+        return;
+      }
+
+      const prevNumbers = structuredClone(state.numbers);
+
+      const nText = Object.entries(numbers)
+        .sort((a, b) => Number(a[0]) - Number(b[0]))
+        .map(([n, a]) => `${pad2(n)}号${fmtAmt(a)}`)
+        .join(' ');
+
+      const histEntry = {
+        id: Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        time: getTimeStr(),
+        type: 'batch',
+        mode,
+        amount: total,
+        summary: nText ? `号(${nText})` : `号码${Object.keys(numbers).length}项`,
+        prevNumbers
+      };
+
+      if (mode === 'add') {
+        histEntry.operator = session?.username || '未知';
+        recordLedgerOp({ opType: 'delta', deltas: structuredClone(numbers) }, histEntry);
+      } else {
+        for (const [n, amt] of Object.entries(numbers)) {
+          if (amt <= 0) delete state.numbers[n];
+          else state.numbers[n] = Math.round(amt * 100) / 100;
+        }
+        pushHistory(histEntry);
+        saveState();
+      }
+
+      const pasteInput = document.getElementById('paste-input');
+      if (pasteInput) pasteInput.value = '';
+      updatePastePreview();
+      document.getElementById('paste-modal').classList.add('hidden');
+
+      renderAll();
+      showToast(mode === 'add' ? `批量累加 ¥${fmtAmt(total)}` : `批量覆盖 ¥${fmtAmt(total)}`);
+    }
+    
+  // 解析「复制汇总文本」生成的内容（支持 01(马): ¥1,200 或 01: 100 等格式，忽略表头总计行）
+    function parseSummaryMergeText(rawText) {
+      const numbers = {};
+      let total = 0;
+      let count = 0;
+      const text = String(rawText || '');
+
+      // 匹配 “号码(可选生肖): ¥金额”
+      const regex = /(\d{1,2})\s*(?:[\(（][^\s\)）]+[\)）])?\s*[:：]\s*¥?\s*([\d,]+(?:\.\d+)?)/g;
+      let match;
+      while ((match = regex.exec(text)) !== null) {
+        const num = parseInt(match[1], 10);
+        const amt = parseFloat(match[2].replace(/,/g, ''));
+        if (num >= 1 && num <= 49 && !isNaN(amt) && amt > 0) {
+          numbers[num] = Math.round(((numbers[num] || 0) + amt) * 100) / 100;
+          total += amt;
+          count++;
+        }
+      }
+
+      return { numbers, total: Math.round(total * 100) / 100, count };
+    }
+
+    function updateMergePreview() {
+      const text = document.getElementById('merge-input').value;
+      const res = parseSummaryMergeText(text);
+      parsedMergeCache = res;
+
+      document.getElementById('merge-summary-pill').textContent =
+        `待合并合计：¥${fmtAmt(res.total)}（${res.count} 笔）`;
+
+      const box = document.getElementById('merge-preview');
+      const entries = Object.entries(res.numbers).sort((a, b) => Number(a[0]) - Number(b[0]));
+      if (!entries.length) {
+        box.innerHTML = `<div class="text-slate-400 text-center py-4">未识别到有效的「号码(生肖): ¥金额」明细</div>`;
+        return;
+      }
+
+      box.innerHTML = `
+        <div>
+          <div class="text-[11px] font-bold text-emerald-700 mb-1">将累加到当前账单（${entries.length} 个号码）</div>
+          <div class="flex flex-wrap gap-1.5">
+            ${entries.map(([n, a]) => `<span class="px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-900 font-semibold tabular-nums">${pad2(n)}号 +¥${fmtAmt(a)}</span>`).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function applyMergeSummary() {
+      const { numbers, total, count } = parsedMergeCache;
+      if (!count) {
+        showToast('没有可合并的汇总明细');
+        return;
+      }
+
+      const prevNumbers = structuredClone(state.numbers);
+      const nText = Object.entries(numbers)
+        .sort((a, b) => Number(a[0]) - Number(b[0]))
+        .map(([n, a]) => `${pad2(n)}号${fmtAmt(a)}`)
+        .join(' ');
+
+      const histEntry = {
+        id: Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        time: getTimeStr(),
+        type: 'batch',
+        title: '合并汇总文本',
+        mode: 'add',
+        amount: total,
+        summary: nText ? `号(${nText})` : `号码${Object.keys(numbers).length}项`,
+        prevNumbers,
+        operator: session?.username || '未知'
+      };
+      recordLedgerOp({ opType: 'delta', deltas: structuredClone(numbers) }, histEntry);
+      document.getElementById('merge-input').value = '';
+      updateMergePreview();
+      document.getElementById('merge-modal').classList.add('hidden');
+      renderAll();
+      showToast(`已合并累加 ¥${fmtAmt(total)}`);
+    }
+
+    // =========================================================================
+    // 渲染函数
+    // =========================================================================
+    function updateHeaderTotals() {
+      let numSum = 0;
+      let filledCount = 0;
+      for (const k in state.numbers) {
+        const v = Number(state.numbers[k]) || 0;
+        if (v > 0) {
+          numSum += v;
+          filledCount++;
+        }
+      }
+
+      document.getElementById('total-grand').textContent = fmtAmt(numSum);
+      document.getElementById('total-filled-nums').textContent = `${filledCount} 个`;
+      document.getElementById('total-numbers').textContent = '¥' + fmtAmt(numSum);
+      document.getElementById('current-base-label').textContent =
+        state.baseZodiac === '羊' ? '2027 丁未羊年基准' : `当前基准：${state.baseZodiac}年（01=${state.baseZodiac}）`;
+      const ledger = getCurrentLedger();
+      if (ledger) {
+        document.getElementById('app-ledger-name').textContent = ledger.name;
+        document.getElementById('btn-copy-invite').textContent = ledger.inviteCode;
+        document.getElementById('app-operator-name').textContent = session?.username || '';
+        const info = document.getElementById('settings-account-info');
+        if (info) info.textContent = `账号：${session?.username || '-'}（${session?.role === 'admin' ? '管理员' : '成员'}） · 账本：${ledger.name}（${ledger.inviteCode}）`;
+      }
+    }
+
+    function updateMultiSelectBar() {
+      const bar = document.getElementById('multiselect-bar');
+      const countEl = document.getElementById('multiselect-count');
+      const toggleBtn = document.getElementById('btn-toggle-multiselect');
+      toggleBtn.className = multiSelectMode
+        ? 'shrink-0 px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-600 text-white transition'
+        : 'shrink-0 px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 transition';
+
+      if (currentTab === 'numbers' && multiSelectMode) {
+        bar.classList.remove('hidden');
+        countEl.textContent = String(selectedNumbers.size);
+      } else {
+        bar.classList.add('hidden');
+      }
+    }
+
+    function renderNumbersGrid() {
+      const grid = document.getElementById('numbers-grid');
+      const frag = document.createDocumentFragment();
+      let rendered = 0;
+
+      for (let i = 1; i <= 49; i++) {
+        const color = getBallColor(i);
+        if (colorFilter !== 'all' && color !== colorFilter) continue;
+        const amt = Number(state.numbers[i]) || 0;
+        if (onlyFilledNum && amt <= 0) continue;
+
+        rendered++;
+        const cls = getBallColorClasses(color);
+        const zodiac = getZodiacForNumber(i, state.baseZodiac);
+        const isSelected = multiSelectMode && selectedNumbers.has(i);
+
+        const btn = document.createElement('button');
+        btn.className = `relative rounded-2xl p-2 border transition active:scale-95 flex flex-col items-center justify-between min-h-[70px] ${isSelected
+            ? 'bg-indigo-50 border-indigo-600 ring-2 ring-indigo-500 shadow-sm'
+            : amt > 0
+              ? `${cls.softBg} ${cls.border} shadow-sm ring-1 ring-inset ${cls.border}`
+              : 'bg-white border-slate-200/80 hover:border-slate-300'
+          }`;
+        btn.innerHTML = `
+          <div class="w-full flex items-center justify-between">
+            <span class="w-1.5 h-1.5 rounded-full ${cls.dot}"></span>
+            <span class="text-[10px] ${isSelected ? 'text-indigo-700 font-bold' : 'text-slate-400 font-medium'}">${isSelected ? '已选' : zodiac}</span>
+          </div>
+          <div class="text-lg font-extrabold tabular-nums leading-none ${cls.text}">${pad2(i)}</div>
+          <div class="text-[10px] font-bold tabular-nums leading-none mt-1 truncate max-w-full ${amt > 0 ? 'text-slate-900' : 'text-slate-300'
+          }">${amt > 0 ? '¥' + fmtAmt(amt) : '-'}</div>
+        `;
+        btn.addEventListener('click', () => {
+          if (multiSelectMode) {
+            if (selectedNumbers.has(i)) selectedNumbers.delete(i);
+            else selectedNumbers.add(i);
+            updateMultiSelectBar();
+            renderNumbersGrid();
+          } else {
+            openInputModal('number', i);
+          }
+        });
+        frag.appendChild(btn);
+      }
+
+      grid.innerHTML = '';
+      if (rendered === 0) {
+        grid.innerHTML = `<div class="col-span-5 py-12 text-center text-xs text-slate-400">当前筛选条件下暂无已填金额的号码</div>`;
+      } else {
+        grid.appendChild(frag);
+      }
+      updateMultiSelectBar();
+    }
+
+    function renderZodiacsGrid() {
+      const grid = document.getElementById('zodiacs-grid');
+      const frag = document.createDocumentFragment();
+      let activeGroups = 0;
+
+      ZODIACS.forEach((z) => {
+        const nums = getNumbersForZodiac(z, state.baseZodiac);
+        let mappedSum = 0;
+        let hasFilled = false;
+        nums.forEach((n) => {
+          const v = Number(state.numbers[n]) || 0;
+          if (v > 0) hasFilled = true;
+          mappedSum += v;
+        });
+        if (hasFilled) activeGroups++;
+
+        const card = document.createElement('button');
+        card.className = `rounded-2xl p-3 border text-left transition active:scale-[0.98] flex flex-col justify-between gap-2 ${hasFilled
+            ? 'bg-indigo-50/60 border-indigo-200 shadow-sm'
+            : 'bg-white border-slate-200/80 hover:border-slate-300'
+          }`;
+        card.innerHTML = `
+          <div class="flex items-start justify-between w-full">
+            <div class="flex items-center gap-2">
+              <span class="text-2xl leading-none">${ZODIAC_ICONS[z]}</span>
+              <div>
+                <div class="text-base font-extrabold text-slate-900 leading-tight">${z}</div>
+                <div class="text-[10px] text-slate-400 mt-0.5">${nums.length} 个号码</div>
+              </div>
+            </div>
+            <div class="text-right">
+              <div class="text-xs font-extrabold tabular-nums ${mappedSum > 0 ? 'text-indigo-700' : 'text-slate-300'}">
+                ¥${fmtAmt(mappedSum)}
+              </div>
+              <div class="text-[10px] text-indigo-500 mt-0.5">点选全号</div>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-1 pt-1 border-t border-slate-100">
+            ${nums.map(n => {
+          const c = getBallColor(n);
+          const cc = getBallColorClasses(c);
+          const na = Number(state.numbers[n]) || 0;
+          return `<span class="text-[10px] tabular-nums px-1.5 py-0.5 rounded-md font-semibold ${na > 0 ? cc.bg + ' text-white' : 'bg-slate-100 text-slate-500'}">${pad2(n)}</span>`;
+        }).join('')}
+          </div>
+        `;
+        card.addEventListener('click', () => openBatchNumbersModal(nums, `${z}肖（${nums.map(pad2).join(' ')}）`, ZODIAC_ICONS[z], 'bg-indigo-600'));
+        frag.appendChild(card);
+      });
+
+      document.getElementById('zodiac-count-badge').textContent = `已填 ${activeGroups} 组`;
+      grid.innerHTML = '';
+      grid.appendChild(frag);
+    }
+
+    function renderSummaryView() {
+      const zRows = ZODIACS.map((z) => {
+        const nums = getNumbersForZodiac(z, state.baseZodiac);
+        let total = 0;
+        nums.forEach((n) => total += Number(state.numbers[n]) || 0);
+        return { z, total };
+      }).sort((a, b) => b.total - a.total);
+
+      const maxZ = Math.max(1, ...zRows.map(r => r.total));
+      document.getElementById('summary-zodiac-list').innerHTML = zRows.map((r) => {
+        const pct = Math.round((r.total / maxZ) * 100);
+        return `
+          <div class="px-3.5 py-2.5 space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <div class="flex items-center gap-2 font-bold text-slate-800">
+                <span>${ZODIAC_ICONS[r.z]}</span>
+                <span>${r.z}</span>
+              </div>
+              <div class="font-extrabold tabular-nums text-slate-900">¥${fmtAmt(r.total)}</div>
+            </div>
+            <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full bg-indigo-500 rounded-full transition-all duration-300" style="width: ${r.total > 0 ? pct : 0}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const nRows = [];
+      for (let i = 1; i <= 49; i++) {
+        const amt = Number(state.numbers[i]) || 0;
+        if (!showAllNumSummary && amt <= 0) continue;
+        nRows.push({ num: i, amt, color: getBallColor(i), z: getZodiacForNumber(i, state.baseZodiac) });
+      }
+      nRows.sort((a, b) => b.amt - a.amt || a.num - b.num);
+
+      const maxN = Math.max(1, ...nRows.map(r => r.amt));
+      const nList = document.getElementById('summary-number-list');
+      if (nRows.length === 0) {
+        nList.innerHTML = `<div class="py-8 text-center text-xs text-slate-400">暂无已录入金额的号码</div>`;
+      } else {
+        nList.innerHTML = nRows.map((r) => {
+          const cc = getBallColorClasses(r.color);
+          const pct = Math.round((r.amt / maxN) * 100);
+          return `
+            <div class="px-3.5 py-2.5 flex items-center gap-3">
+              <span class="w-8 h-8 rounded-xl ${cc.bg} text-white font-extrabold text-xs tabular-nums flex items-center justify-center shrink-0">${pad2(r.num)}</span>
+              <div class="flex-1 min-w-0 space-y-1">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-semibold text-slate-700">${r.z}</span>
+                  <span class="font-extrabold tabular-nums text-slate-900">¥${fmtAmt(r.amt)}</span>
+                </div>
+                <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                  <div class="h-full ${cc.bg} rounded-full" style="width: ${r.amt > 0 ? pct : 0}%"></div>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    function renderSettingsView() {
+      const sel = document.getElementById('select-base-zodiac');
+      if (sel.options.length === 0) {
+        ZODIACS.forEach((z) => {
+          const opt = document.createElement('option');
+          opt.value = z;
+          opt.textContent = `${ZODIAC_ICONS[z]} ${z}年（01, 13, 25, 37, 49 = ${z}）${z === '羊' ? ' · 2027默认' : ''}`;
+          sel.appendChild(opt);
+        });
+      }
+      sel.value = state.baseZodiac;
+
+      const histList = document.getElementById('history-list');
+      document.getElementById('history-count').textContent = `${state.history.length} / ${MAX_HISTORY} 条`;
+      if (state.history.length === 0) {
+        histList.innerHTML = `<div class="py-8 text-center text-xs text-slate-400">暂无操作流水</div>`;
+      } else {
+        histList.innerHTML = state.history.map((h) => {
+          if (h.type === 'batch') {
+            const modeLabel = h.mode === 'add' ? `批量累加 +${fmtAmt(h.amount)}` : h.mode === 'clear' ? '批量清零' : `批量覆盖 ${fmtAmt(h.amount)}`;
+            return `
+              <div class="px-4 py-2.5 flex items-center justify-between gap-2 text-xs">
+                <div class="min-w-0 flex-1">
+                  <div class="font-bold text-slate-800">${h.title || '批量录入'} · <span class="text-indigo-600">${modeLabel}</span></div>
+                  <div class="text-[10px] text-slate-400 tabular-nums mt-0.5 break-words">${h.time} · 操作人：<span class="font-semibold text-slate-600">${h.operator || '本地'}</span> · ${h.summary || ''}</div>
+                </div>
+                <button data-undo-id="${h.id}" class="undo-btn shrink-0 whitespace-nowrap px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-600 font-semibold text-[11px] transition">撤销</button>
+              </div>
+            `;
+          }
+          const label = `号码 ${pad2(h.target)}`;
+          const modeLabel = h.mode === 'add' ? `累加 +${fmtAmt(h.amount)}` : h.mode === 'clear' ? '清零' : `设为 ${fmtAmt(h.amount)}`;
+          return `
+            <div class="px-4 py-2.5 flex items-center justify-between gap-2 text-xs">
+              <div class="min-w-0 flex-1">
+                <div class="font-bold text-slate-800">${label} · <span class="text-indigo-600">${modeLabel}</span></div>
+                <div class="text-[10px] text-slate-400 tabular-nums mt-0.5">${h.time} · 操作人：<span class="font-semibold text-slate-600">${h.operator || '本地'}</span> · ¥${fmtAmt(h.prevVal)} → ¥${fmtAmt(h.newVal)}</div>
+              </div>
+              <button data-undo-id="${h.id}" class="undo-btn shrink-0 whitespace-nowrap px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-600 font-semibold text-[11px] transition">撤销</button>
+            </div>
+          `;
+        }).join('');
+
+        histList.querySelectorAll('.undo-btn').forEach((btn) => {
+          btn.addEventListener('click', () => undoHistoryItem(btn.dataset.undoId));
+        });
+      }
+    }
+
+    function renderAll() {
+      updateHeaderTotals();
+      updateMultiSelectBar();
+      if (currentTab === 'numbers') renderNumbersGrid();
+      if (currentTab === 'zodiacs') renderZodiacsGrid();
+      if (currentTab === 'summary') renderSummaryView();
+      if (currentTab === 'settings') renderSettingsView();
+    }
+
+    // =========================================================================
+    // 交互逻辑
+    // =========================================================================
+    function switchTab(tab) {
+      currentTab = tab;
+      ['numbers', 'zodiacs', 'summary', 'settings'].forEach((t) => {
+        document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+      });
+      document.querySelectorAll('.nav-tab').forEach((btn) => {
+        const active = btn.dataset.tab === tab;
+        btn.classList.toggle('text-indigo-600', active);
+        btn.classList.toggle('text-slate-400', !active);
+      });
+      renderAll();
+    }
+
+    function openInputModal(type, target) {
+      modalContext = { type, target };
+      const modal = document.getElementById('input-modal');
+      const badge = document.getElementById('modal-badge');
+      const title = document.getElementById('modal-title');
+      const subtitle = document.getElementById('modal-subtitle');
+      const input = document.getElementById('modal-input-amount');
+
+      const color = getBallColor(target);
+      const cc = getBallColorClasses(color);
+      const cur = Number(state.numbers[target]) || 0;
+      badge.className = `w-11 h-11 rounded-2xl flex items-center justify-center text-white font-extrabold text-lg shadow-sm shrink-0 ${cc.bg}`;
+      badge.textContent = pad2(target);
+      title.textContent = `号码 ${pad2(target)} · ${getZodiacForNumber(target, state.baseZodiac)}`;
+      subtitle.textContent = `当前已录入：¥${fmtAmt(cur)}`;
+
+      input.value = '';
+      modal.classList.remove('hidden');
+      setTimeout(() => input.focus(), 80);
+    }
+
+    function openBatchNumbersModal(nums, label, badgeText, badgeBg) {
+      const uniqueNums = Array.from(new Set(nums)).filter(n => n >= 1 && n <= 49).sort((a, b) => a - b);
+      if (!uniqueNums.length) {
+        showToast('未选中有效号码');
+        return;
+      }
+      modalContext = { type: 'batch_numbers', targets: uniqueNums, label };
+      const modal = document.getElementById('input-modal');
+      const badge = document.getElementById('modal-badge');
+      const title = document.getElementById('modal-title');
+      const subtitle = document.getElementById('modal-subtitle');
+      const input = document.getElementById('modal-input-amount');
+
+      badge.className = `w-11 h-11 rounded-2xl flex items-center justify-center text-white font-extrabold text-sm shadow-sm shrink-0 ${badgeBg || 'bg-indigo-600'}`;
+      badge.textContent = badgeText || `${uniqueNums.length}号`;
+      title.textContent = label || `已选 ${uniqueNums.length} 个号码`;
+      subtitle.textContent = `号码：${uniqueNums.map(pad2).join(' ')}`;
+
+      input.value = '';
+      modal.classList.remove('hidden');
+      setTimeout(() => input.focus(), 80);
+    }
+
+    function closeInputModal() {
+      document.getElementById('input-modal').classList.add('hidden');
+      modalContext = null;
+    }
+
+    function applyModalAction(mode) {
+      if (!modalContext) return;
+      const rawVal = parseFloat(document.getElementById('modal-input-amount').value);
+
+      if (modalContext.type === 'batch_numbers') {
+        if (mode !== 'clear' && (isNaN(rawVal) || rawVal < 0)) {
+          showToast('请输入有效的金额');
+          return;
+        }
+        const prevNumbers = structuredClone(state.numbers);
+        const targets = modalContext.targets;
+        for (const n of targets) {
+          const prev = Number(state.numbers[n]) || 0;
+          const next = mode === 'clear' ? 0 : mode === 'add' ? prev + rawVal : rawVal;
+          if (next <= 0) delete state.numbers[n];
+          else state.numbers[n] = Math.round(next * 100) / 100;
+        }
+        const perAmt = mode === 'clear' ? 0 : rawVal;
+        pushHistory({
+          id: Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          time: getTimeStr(),
+          type: 'batch',
+          title: modalContext.label || `批量${targets.length}号`,
+          mode,
+          amount: perAmt * targets.length,
+          summary: `各${fmtAmt(perAmt)} · ${targets.map(pad2).join(' ')}`,
+          prevNumbers
+        });
+        saveState();
+        selectedNumbers.clear();
+        closeInputModal();
+        renderAll();
+        showToast(mode === 'clear' ? '已批量清零' : mode === 'add' ? `各号累加 ¥${fmtAmt(rawVal)}` : `各号设为 ¥${fmtAmt(rawVal)}`);
+        return;
+      }
+
+      const { target } = modalContext;
+      const prevVal = Number(state.numbers[target]) || 0;
+      let newVal = prevVal;
+
+      if (mode === 'clear') {
+        newVal = 0;
+      } else {
+        if (isNaN(rawVal) || rawVal < 0) {
+          showToast('请输入有效的金额');
+          return;
+        }
+        newVal = mode === 'add' ? prevVal + rawVal : rawVal;
+      }
+
+      if (newVal <= 0) delete state.numbers[target];
+      else state.numbers[target] = Math.round(newVal * 100) / 100;
+
+      pushHistory({
+        id: Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        time: getTimeStr(),
+        type: 'number',
+        target,
+        mode,
+        amount: mode === 'clear' ? 0 : rawVal,
+        prevVal,
+        newVal
+      });
+
+      saveState();
+      closeInputModal();
+      renderAll();
+      showToast(mode === 'clear' ? '已清零' : mode === 'add' ? `已累加 ¥${fmtAmt(rawVal)}` : `已设为 ¥${fmtAmt(newVal)}`);
+    }
+
+    function undoHistoryItem(id) {
+      const idx = state.history.findIndex((h) => h.id === id);
+      if (idx === -1) return;
+      const item = state.history[idx];
+
+      if (item.type === 'batch') {
+        state.numbers = item.prevNumbers || {};
+      } else {
+        if (item.prevVal <= 0) delete state.numbers[item.target];
+        else state.numbers[item.target] = item.prevVal;
+      }
+
+      state.history.splice(idx, 1);
+      saveState();
+      renderAll();
+      showToast('已撤销该笔记录');
+    }
+
+    function buildSummaryText() {
+      let numSum = 0;
+      const numLines = [];
+      for (let i = 1; i <= 49; i++) {
+        const a = Number(state.numbers[i]) || 0;
+        if (a > 0) {
+          numSum += a;
+          numLines.push(`${pad2(i)}(${getZodiacForNumber(i, state.baseZodiac)}): ¥${fmtAmt(a)}`);
+        }
+      }
+      const lines = [
+        `【号码统计汇总】`,
+        `基准：${state.baseZodiac}年 | 总金额：¥${fmtAmt(numSum)}`,
+        ''
+      ];
+      if (numLines.length) lines.push('◆ 号码明细：', numLines.join('， '));
+      else lines.push('（暂无已录入金额）');
+      return lines.join('\n');
+    }
+
+    function copyText(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('已复制汇总文本');
+      } catch (e) {
+        showToast('复制失败，请手动导出');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function downloadFile(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function exportCSV() {
+      const rows = ['\uFEFF类型,项目,波色/对应生肖,金额'];
+      for (let i = 1; i <= 49; i++) {
+        const a = Number(state.numbers[i]) || 0;
+        if (a > 0) {
+          const c = getBallColor(i) === 'red' ? '红波' : getBallColor(i) === 'blue' ? '蓝波' : '绿波';
+          rows.push(`号码,${pad2(i)},${c}/${getZodiacForNumber(i, state.baseZodiac)},${a}`);
+        }
+      }
+      downloadFile(`号肖统计_${new Date().toISOString().slice(0, 10)}.csv`, rows.join('\n'), 'text/csv;charset=utf-8;');
+      showToast('已导出 CSV 文件');
+    }
+
+    function exportJSON() {
+      downloadFile(`号肖统计备份_${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({
+        baseZodiac: state.baseZodiac,
+        numbers: state.numbers,
+        history: state.history
+      }, null, 2), 'application/json');
+      showToast('已导出 JSON 备份');
+    }
+
+    function openConfirmModal(title, message, onConfirm) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.remove('hidden');
+
+      const okBtn = document.getElementById('btn-confirm-ok');
+      const cancelBtn = document.getElementById('btn-confirm-cancel');
+      const cleanup = () => modal.classList.add('hidden');
+      okBtn.onclick = () => { cleanup(); onConfirm(); };
+      cancelBtn.onclick = cleanup;
+    }
+
+    function clearAllData() {
+      openConfirmModal(
+        '确认清空全部数据？',
+        '所有已录入的号码金额及操作流水都将被清空，此操作不可恢复。',
+        () => {
+          state.numbers = {};
+          state.zodiacs = {};
+          state.history = [];
+          selectedNumbers.clear();
+          saveState();
+          renderAll();
+          showToast('已清空全部数据');
+        }
+      );
+    }
+
+    function bindEvents() {
+      document.querySelectorAll('.group-add-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const groupKey = btn.dataset.group;
+          const nums = getNumbersByGroup(groupKey);
+          const labelMap = {
+            'head:0': '0头', 'head:1': '1头', 'head:2': '2头', 'head:3': '3头', 'head:4': '4头',
+            'tail:0': '0尾', 'tail:1': '1尾', 'tail:2': '2尾', 'tail:3': '3尾', 'tail:4': '4尾',
+            'tail:5': '5尾', 'tail:6': '6尾', 'tail:7': '7尾', 'tail:8': '8尾', 'tail:9': '9尾'
+          };
+          openBatchNumbersModal(nums, `${labelMap[groupKey] || groupKey}（${nums.length}号）`, labelMap[groupKey], 'bg-indigo-600');
+        });
+      });
+
+      document.getElementById('btn-toggle-multiselect').addEventListener('click', () => {
+        multiSelectMode = !multiSelectMode;
+        if (!multiSelectMode) selectedNumbers.clear();
+        renderNumbersGrid();
+      });
+
+      document.getElementById('btn-multiselect-clear-sel').addEventListener('click', () => {
+        selectedNumbers.clear();
+        updateMultiSelectBar();
+        renderNumbersGrid();
+      });
+
+      document.getElementById('btn-multiselect-input').addEventListener('click', () => {
+        const nums = Array.from(selectedNumbers).sort((a, b) => a - b);
+        openBatchNumbersModal(nums, `多选 ${nums.length} 个号码`, `${nums.length}号`, 'bg-indigo-600');
+      });
+
+      document.querySelectorAll('.nav-tab').forEach((btn) => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      document.getElementById('btn-open-paste').addEventListener('click', () => {
+        document.getElementById('paste-modal').classList.remove('hidden');
+        updatePastePreview();
+        setTimeout(() => document.getElementById('paste-input').focus(), 80);
+      });
+      document.getElementById('btn-paste-close').addEventListener('click', () => {
+        document.getElementById('paste-modal').classList.add('hidden');
+      });
+      document.getElementById('paste-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'paste-modal') e.target.classList.add('hidden');
+      });
+      document.getElementById('paste-input').addEventListener('input', updatePastePreview);
+      document.getElementById('btn-paste-sample').addEventListener('click', () => {
+        document.getElementById('paste-input').value = '澳特10-22-15-27各20米 31=100斤 （15）各25 15--60米\n澳1、10、11、13、16各五。平特二肖蛇羊一佰。\n包龙40包狗40 三连肖:虎狗猪。四连肖龙虎狗羊各40斤。';
+        updatePastePreview();
+      });
+      document.getElementById('btn-paste-add').addEventListener('click', () => applyBatchPaste('add'));
+      document.getElementById('btn-paste-set').addEventListener('click', () => applyBatchPaste('set'));
+
+      document.getElementById('btn-header-zodiac').addEventListener('click', () => switchTab('settings'));
+      document.getElementById('btn-quick-copy').addEventListener('click', () => copyText(buildSummaryText()));
+      document.getElementById('btn-quick-clear').addEventListener('click', clearAllData);
+
+      document.querySelectorAll('.color-filter-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const filter = btn.dataset.colorFilter;
+          if (!multiSelectMode && (filter === 'red' || filter === 'blue' || filter === 'green')) {
+            const nums = getNumbersByGroup(`color:${filter}`);
+            const nameMap = { red: '红波', blue: '蓝波', green: '绿波' };
+            const bgMap = { red: 'bg-rose-500', blue: 'bg-blue-500', green: 'bg-emerald-500' };
+            openBatchNumbersModal(nums, `全选${nameMap[filter]}（${nums.length}号）`, nameMap[filter], bgMap[filter]);
+            return;
+          }
+          colorFilter = filter;
+          document.querySelectorAll('.color-filter-btn').forEach((b) => {
+            const active = b.dataset.colorFilter === colorFilter;
+            b.classList.toggle('bg-slate-900', active);
+            b.classList.toggle('text-white', active);
+            b.classList.toggle('bg-white', !active);
+          });
+          renderNumbersGrid();
+        });
+      });
+
+      document.getElementById('chk-only-filled-num').addEventListener('change', (e) => {
+        onlyFilledNum = e.target.checked;
+        renderNumbersGrid();
+      });
+
+      document.getElementById('btn-copy-summary-text').addEventListener('click', () => copyText(buildSummaryText()));
+      document.getElementById('btn-export-csv-top').addEventListener('click', exportCSV);
+      document.getElementById('btn-toggle-all-num-summary').addEventListener('click', (e) => {
+        showAllNumSummary = !showAllNumSummary;
+        e.target.textContent = showAllNumSummary ? '仅看已填' : '显示全部';
+        renderSummaryView();
+      });
+
+      document.getElementById('select-base-zodiac').addEventListener('change', (e) => {
+        const nextZodiac = e.target.value;
+        state.baseZodiac = nextZodiac;
+        const ledger = getCurrentLedger();
+        if (ledger) {
+          recordLedgerOp({ opType: 'baseZodiac', baseZodiac: nextZodiac }, null);
+          if (cloudStore.cloudConfig?.enabled && normalizeFirebaseConfig(cloudStore.cloudConfig)) {
+            fbRequest('PATCH', `/ledgers/${ledger.id}/data`, { baseZodiac: nextZodiac }).catch(() => {});
+          }
+        }
+        renderAll();
+        showToast(`已切换基准为：${nextZodiac}年`);
+      });
+      document.getElementById('btn-export-json').addEventListener('click', exportJSON);
+      document.getElementById('btn-export-csv').addEventListener('click', exportCSV);
+      document.getElementById('btn-clear-all-settings').addEventListener('click', clearAllData);
+      document.getElementById('input-import-json').addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const data = JSON.parse(String(reader.result));
+            state = {
+              baseZodiac: data.baseZodiac || '羊',
+              numbers: data.numbers || {},
+              zodiacs: {},
+              history: Array.isArray(data.history) ? data.history.slice(0, MAX_HISTORY) : []
+            };
+            saveState();
+            renderAll();
+            showToast('备份已成功导入');
+          } catch (err) {
+            showToast('导入失败：文件格式不正确');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      document.getElementById('btn-modal-close').addEventListener('click', closeInputModal);
+      document.getElementById('input-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'input-modal') closeInputModal();
+      });
+      document.querySelectorAll('.quick-amt-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const input = document.getElementById('modal-input-amount');
+          const cur = parseFloat(input.value) || 0;
+          input.value = cur + Number(btn.dataset.quick);
+        });
+      });
+      document.getElementById('btn-modal-clear').addEventListener('click', () => applyModalAction('clear'));
+      document.getElementById('btn-modal-set').addEventListener('click', () => applyModalAction('set'));
+      document.getElementById('btn-modal-add').addEventListener('click', () => applyModalAction('add'));
+      document.getElementById('modal-input-amount').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') applyModalAction('add');
+      });
+      document.getElementById('btn-open-merge-summary').addEventListener('click', () => {
+        document.getElementById('merge-modal').classList.remove('hidden');
+        updateMergePreview();
+        setTimeout(() => document.getElementById('merge-input').focus(), 80);
+      });
+      document.getElementById('btn-merge-close').addEventListener('click', () => {
+        document.getElementById('merge-modal').classList.add('hidden');
+      });
+      document.getElementById('btn-merge-cancel').addEventListener('click', () => {
+        document.getElementById('merge-modal').classList.add('hidden');
+      });
+      document.getElementById('merge-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'merge-modal') e.target.classList.add('hidden');
+      });
+      document.getElementById('merge-input').addEventListener('input', updateMergePreview);
+      document.getElementById('btn-merge-confirm').addEventListener('click', applyMergeSummary);
+    }
+
+    // =========================================================================
+    // 账号认证、账本管理与云端实时同步交互
+    // =========================================================================
+    function computeNumbersFromLedger(ledger) {
+      if (!ledger) return {};
+      if (ledger.ops && typeof ledger.ops === 'object' && Object.keys(ledger.ops).length > 0) {
+        const opsList = Object.values(ledger.ops)
+          .filter(Boolean)
+          .sort((a, b) => (a.ts || 0) - (b.ts || 0) || String(a.id || '').localeCompare(String(b.id || '')));
+        const base = ledger.baseSnapshot || {};
+        const nums = structuredClone(base.numbers || {});
+        for (const op of opsList) {
+          if (op.opType === 'delta' && op.deltas && typeof op.deltas === 'object') {
+            for (const [k, delta] of Object.entries(op.deltas)) {
+              const next = Math.round(((Number(nums[k]) || 0) + Number(delta)) * 100) / 100;
+              if (next <= 0) delete nums[k];
+              else nums[k] = next;
+            }
+          } else if (op.opType === 'set_map' && op.values && typeof op.values === 'object') {
+            for (const [k, val] of Object.entries(op.values)) {
+              const v = Math.round((Number(val) || 0) * 100) / 100;
+              if (v <= 0) delete nums[k];
+              else nums[k] = v;
+            }
+          } else if (op.opType === 'replace_all') {
+            for (const k of Object.keys(nums)) delete nums[k];
+            if (op.numbers && typeof op.numbers === 'object') {
+              for (const [k, val] of Object.entries(op.numbers)) {
+                const v = Math.round((Number(val) || 0) * 100) / 100;
+                if (v > 0) nums[k] = v;
+              }
+            }
+          }
+        }
+        return nums;
+      }
+      return ledger.data?.numbers || {};
+    }
+
+    function calcLedgerStats(ledger) {
+      const nums = computeNumbersFromLedger(ledger);
+      let sum = 0;
+      let filled = 0;
+      for (const k in nums) {
+        const v = Number(nums[k]) || 0;
+        if (v > 0) { sum += v; filled++; }
+      }
+      return { sum: Math.round(sum * 100) / 100, filled };
+    }
+
+    function renderScreen() {
+      const authEl = document.getElementById('auth-screen');
+      const lobbyEl = document.getElementById('ledger-screen');
+      const appEl = document.getElementById('app');
+
+      if (!session || !cloudStore.users[session.username]) {
+        saveSession(null);
+        authEl.classList.remove('hidden');
+        lobbyEl.classList.add('hidden');
+        appEl.classList.add('hidden');
+        return;
+      }
+
+      if (!session.currentLedgerId || !getCurrentLedger()) {
+        authEl.classList.add('hidden');
+        lobbyEl.classList.remove('hidden');
+        appEl.classList.add('hidden');
+        renderLedgerLobby();
+        return;
+      }
+
+      authEl.classList.add('hidden');
+      lobbyEl.classList.add('hidden');
+      appEl.classList.remove('hidden');
+      syncStateFromCurrentLedger();
+      renderAll();
+    }
+
+    function renderLedgerLobby() {
+      if (!session) return;
+      const isAdmin = session.role === 'admin';
+      document.getElementById('lobby-role-label').textContent = isAdmin ? '管理员控制台' : '共享账本大厅';
+      document.getElementById('lobby-username').textContent = session.username;
+      document.getElementById('admin-panel').classList.toggle('hidden', !isAdmin);
+      document.getElementById('user-ledgers-panel').classList.toggle('hidden', isAdmin);
+
+      if (isAdmin) {
+        const ledgers = Object.values(cloudStore.ledgers).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+        document.getElementById('admin-ledger-count').textContent = `${ledgers.length} 个账本`;
+        const listEl = document.getElementById('admin-ledger-list');
+        if (!ledgers.length) {
+          listEl.innerHTML = `<div class="py-8 text-center text-xs text-slate-400">暂无账本，请在上方新建</div>`;
+        } else {
+          listEl.innerHTML = ledgers.map(l => {
+            const st = calcLedgerStats(l);
+            const memberCount = Array.isArray(l.members) ? l.members.length : 1;
+            return `
+              <div class="p-3.5 flex items-center justify-between gap-2">
+                <div class="min-w-0 flex-1 space-y-1">
+                  <div class="flex items-center gap-1.5">
+                    <span class="font-bold text-sm text-slate-900 truncate">${l.name}</span>
+                    <button data-copy-code="${l.inviteCode}" type="button" class="copy-code-btn shrink-0 px-1.5 py-0.5 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-mono text-[10px] font-bold">邀请码:${l.inviteCode}</button>
+                  </div>
+                  <div class="text-[11px] text-slate-500 tabular-nums">
+                    总额 <span class="font-bold text-slate-800">¥${fmtAmt(st.sum)}</span> · ${st.filled}个号 · ${memberCount}人
+                  </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button data-enter-id="${l.id}" type="button" class="enter-ledger-btn px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold transition">进入</button>
+                  <button data-del-id="${l.id}" data-del-name="${l.name}" type="button" class="del-ledger-btn px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-bold transition">删除</button>
+                </div>
+              </div>
+            `;
+          }).join('');
+
+          listEl.querySelectorAll('.enter-ledger-btn').forEach(btn => {
+            btn.addEventListener('click', () => enterLedger(btn.dataset.enterId));
+          });
+          listEl.querySelectorAll('.copy-code-btn').forEach(btn => {
+            btn.addEventListener('click', () => copyText(btn.dataset.copyCode));
+          });
+          listEl.querySelectorAll('.del-ledger-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const id = btn.dataset.delId;
+              const name = btn.dataset.delName;
+              openConfirmModal('确认删除账本？', `删除「${name}」后，该账本下所有共享数据及邀请码将不可恢复。`, () => {
+                delete cloudStore.ledgers[id];
+                saveCloudStoreLocal();
+                broadcastSync({ type: 'ledger_delete', ledgerId: id, operator: session.username });
+                if (cloudStore.cloudConfig?.enabled && normalizeFirebaseConfig(cloudStore.cloudConfig)) {
+                  fbRequest('DELETE', `/ledgers/${id}`).catch(() => {});
+                }
+                renderLedgerLobby();
+                showToast(`已删除账本「${name}」`);
+              });
+            });
+          });
+        }
+
+        // 云端配置回显
+        const cfg = cloudStore.cloudConfig || {};
+        document.getElementById('chk-cloud-enabled').checked = Boolean(cfg.enabled);
+        document.getElementById('input-cloud-endpoint').value = cfg.endpoint || '';
+        document.getElementById('input-cloud-apikey').value = cfg.apiKey || '';
+
+        // 账号列表
+        const users = Object.values(cloudStore.users);
+        document.getElementById('admin-user-count').textContent = `${users.length} 人`;
+        document.getElementById('admin-user-list').innerHTML = users.map(u => `
+          <span class="px-2.5 py-1 rounded-lg ${u.role === 'admin' ? 'bg-indigo-100 text-indigo-800 font-bold' : 'bg-slate-100 text-slate-700'}">
+            ${u.username}${u.role === 'admin' ? '（管理员）' : ''}
+          </span>
+        `).join('');
+      } else {
+        const myLedgers = Object.values(cloudStore.ledgers)
+          .filter(l => Array.isArray(l.members) && l.members.includes(session.username))
+          .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+        document.getElementById('user-ledger-count').textContent = `${myLedgers.length} 个`;
+        const uList = document.getElementById('user-ledger-list');
+        if (!myLedgers.length) {
+          uList.innerHTML = `<div class="py-8 text-center text-xs text-slate-400">尚未加入账本，请在上方输入管理员提供的邀请码</div>`;
+        } else {
+          uList.innerHTML = myLedgers.map(l => {
+            const st = calcLedgerStats(l);
+            return `
+              <button data-enter-id="${l.id}" type="button" class="enter-ledger-btn w-full p-3.5 flex items-center justify-between text-left hover:bg-slate-50 transition">
+                <div>
+                  <div class="font-bold text-sm text-slate-900">${l.name}</div>
+                  <div class="text-[11px] text-slate-500 mt-0.5 tabular-nums">邀请码 ${l.inviteCode} · 当前总额 ¥${fmtAmt(st.sum)} · ${st.filled}个号</div>
+                </div>
+                <span class="text-xs font-bold text-indigo-600">进入 →</span>
+              </button>
+            `;
+          }).join('');
+          uList.querySelectorAll('.enter-ledger-btn').forEach(btn => {
+            btn.addEventListener('click', () => enterLedger(btn.dataset.enterId));
+          });
+        }
+      }
+    }
+
+    function enterLedger(ledgerId) {
+      const ledger = cloudStore.ledgers[ledgerId];
+      if (!ledger) {
+        showToast('账本不存在或已被删除');
+        return;
+      }
+      if (!Array.isArray(ledger.members)) ledger.members = [];
+      if (!ledger.members.includes(session.username)) {
+        ledger.members.push(session.username);
+        ledger.updatedAt = Date.now();
+        saveCloudStoreLocal();
+        broadcastSync({ type: 'member_join', ledgerId, operator: session.username });
+        if (cloudStore.cloudConfig?.enabled && normalizeFirebaseConfig(cloudStore.cloudConfig)) {
+          fbRequest('PUT', `/ledgers/${ledgerId}/members`, ledger.members).catch(() => {});
+        }
+      }
+      session.currentLedgerId = ledgerId;
+      saveSession(session);
+      currentTab = 'numbers';
+      renderScreen();
+      showToast(`已进入账本：${ledger.name}`);
+    }
+
+    function bindAuthAndLedgerEvents() {
+      const tabLogin = document.getElementById('auth-tab-login');
+      const tabReg = document.getElementById('auth-tab-register');
+      const formLogin = document.getElementById('auth-login-form');
+      const formReg = document.getElementById('auth-register-form');
+
+      const switchAuthTab = (isReg) => {
+        formLogin.classList.toggle('hidden', isReg);
+        formReg.classList.toggle('hidden', !isReg);
+        tabLogin.className = `py-2 rounded-xl text-xs font-bold transition ${!isReg ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-500'}`;
+        tabReg.className = `py-2 rounded-xl text-xs font-bold transition ${isReg ? 'bg-white text-emerald-600 shadow-sm' : 'text-slate-500'}`;
+      };
+      tabLogin.addEventListener('click', () => switchAuthTab(false));
+      tabReg.addEventListener('click', () => switchAuthTab(true));
+
+      const doLogin = () => {
+        cloudStore = loadCloudStore();
+        const u = document.getElementById('login-username').value.trim();
+        const p = document.getElementById('login-password').value;
+        if (!u || !p) { showToast('请输入账号和密码'); return; }
+        const user = cloudStore.users[u];
+        if (!user || user.passwordHash !== simpleHash(p)) {
+          showToast('账号或密码不正确');
+          return;
+        }
+        saveSession({ username: user.username, role: user.role, currentLedgerId: null });
+        document.getElementById('login-password').value = '';
+        renderScreen();
+        showToast(`欢迎回来，${user.username}`);
+      };
+      document.getElementById('btn-do-login').addEventListener('click', doLogin);
+      document.getElementById('login-password').addEventListener('keydown', (e) => { if (e.key === 'Enter') doLogin(); });
+
+      const doRegister = () => {
+        cloudStore = loadCloudStore();
+        const u = document.getElementById('reg-username').value.trim();
+        const p = document.getElementById('reg-password').value;
+        const p2 = document.getElementById('reg-password2').value;
+        if (!u || u.length < 2) { showToast('账号至少需要 2 个字符'); return; }
+        if (!p || p.length < 4) { showToast('密码至少需要 4 位'); return; }
+        if (p !== p2) { showToast('两次输入的密码不一致'); return; }
+        if (cloudStore.users[u]) { showToast('该账号已存在，请直接登录'); return; }
+        cloudStore.users[u] = {
+          username: u,
+          passwordHash: simpleHash(p),
+          role: 'user',
+          createdAt: new Date().toISOString()
+        };
+        saveCloudStoreLocal();
+        broadcastSync({ type: 'user_register', operator: u });
+        if (cloudStore.cloudConfig?.enabled && normalizeFirebaseConfig(cloudStore.cloudConfig)) {
+          fbRequest('PUT', `/users/${encodeURIComponent(u)}`, cloudStore.users[u]).catch(() => {});
+        }
+        saveSession({ username: u, role: 'user', currentLedgerId: null });
+        document.getElementById('reg-password').value = '';
+        document.getElementById('reg-password2').value = '';
+        renderScreen();
+        showToast(`注册成功，已登录 ${u}`);
+      };
+      document.getElementById('btn-do-register').addEventListener('click', doRegister);
+      document.getElementById('reg-password2').addEventListener('keydown', (e) => { if (e.key === 'Enter') doRegister(); });
+
+      document.getElementById('btn-create-ledger').addEventListener('click', () => {
+        const name = document.getElementById('input-new-ledger-name').value.trim();
+        if (!name) { showToast('请输入账本名称'); return; }
+        const codes = new Set(Object.values(cloudStore.ledgers).map(l => l.inviteCode));
+        const inviteCode = generateInviteCode(codes);
+        const id = 'ledger_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+        cloudStore.ledgers[id] = {
+          id,
+          name,
+          inviteCode,
+          createdBy: session.username,
+          createdAt: new Date().toISOString(),
+          updatedAt: Date.now(),
+          version: 1,
+          members: [session.username],
+          data: { baseZodiac: '羊', numbers: {}, history: [] }
+        };
+        saveCloudStoreLocal();
+        broadcastSync({ type: 'ledger_create', ledgerId: id, operator: session.username });
+        if (cloudStore.cloudConfig?.enabled && normalizeFirebaseConfig(cloudStore.cloudConfig)) {
+          fbRequest('PUT', `/ledgers/${id}`, cloudStore.ledgers[id]).catch(() => {});
+        }
+        document.getElementById('input-new-ledger-name').value = '';
+        renderLedgerLobby();
+        showToast(`已新建「${name}」，邀请码：${inviteCode}`);
+      });
+
+      const doJoin = () => {
+        cloudStore = loadCloudStore();
+        const code = document.getElementById('input-invite-code').value.trim().toUpperCase();
+        if (!code) { showToast('请输入邀请码'); return; }
+        const target = Object.values(cloudStore.ledgers).find(l => l.inviteCode === code);
+        if (!target) { showToast('邀请码无效或账本已删除'); return; }
+        document.getElementById('input-invite-code').value = '';
+        enterLedger(target.id);
+      };
+      document.getElementById('btn-join-ledger').addEventListener('click', doJoin);
+      document.getElementById('input-invite-code').addEventListener('keydown', (e) => { if (e.key === 'Enter') doJoin(); });
+
+      const doLogout = () => {
+        saveSession(null);
+        renderScreen();
+        showToast('已退出登录');
+      };
+      document.getElementById('btn-lobby-logout').addEventListener('click', doLogout);
+      document.getElementById('btn-settings-logout').addEventListener('click', doLogout);
+
+      const doSwitchLedger = () => {
+        if (!session) return;
+        session.currentLedgerId = null;
+        saveSession(session);
+        renderScreen();
+      };
+      document.getElementById('btn-switch-ledger').addEventListener('click', doSwitchLedger);
+      document.getElementById('btn-settings-switch-ledger').addEventListener('click', doSwitchLedger);
+
+      document.getElementById('btn-copy-invite').addEventListener('click', () => {
+        const l = getCurrentLedger();
+        if (l) copyText(l.inviteCode);
+      });
+      document.getElementById('btn-settings-copy-invite').addEventListener('click', () => {
+        const l = getCurrentLedger();
+        if (l) copyText(l.inviteCode);
+      });
+
+      document.getElementById('btn-lobby-sync').addEventListener('click', () => pullFromCloud(false));
+      document.getElementById('btn-app-sync').addEventListener('click', () => pullFromCloud(false));
+      document.getElementById('btn-settings-sync').addEventListener('click', () => pullFromCloud(false));
+
+      document.getElementById('btn-save-cloud-cfg').addEventListener('click', () => {
+        const enabled = document.getElementById('chk-cloud-enabled').checked;
+        const endpoint = document.getElementById('input-cloud-endpoint').value.trim();
+        const apiKey = document.getElementById('input-cloud-apikey').value.trim();
+        if (enabled && endpoint && !/^https:\/\//i.test(endpoint)) {
+          showToast('云端接口地址必须以 https:// 开头');
+          return;
+        }
+        cloudStore.cloudConfig = { enabled, endpoint, apiKey };
+        saveCloudStoreLocal();
+        restartCloudPoller();
+        showToast(enabled ? '已保存并启用云端同步' : '已切换为本地实时共享模式');
+      });
+      document.getElementById('btn-cloud-push').addEventListener('click', () => pushToCloud(false));
+      document.getElementById('btn-cloud-pull').addEventListener('click', () => pullFromCloud(false));
+
+      document.getElementById('btn-change-admin-pwd').addEventListener('click', async () => {
+        if (!session || session.role !== 'admin') {
+          showToast('仅管理员可修改管理员密码');
+          return;
+        }
+        const oldPwd = document.getElementById('input-admin-old-pwd').value;
+        const newPwd = document.getElementById('input-admin-new-pwd').value;
+        const newPwd2 = document.getElementById('input-admin-new-pwd2').value;
+        const adminUser = cloudStore.users.admin;
+        if (!oldPwd || !adminUser || adminUser.passwordHash !== simpleHash(oldPwd)) {
+          showToast('当前密码不正确');
+          return;
+        }
+        if (!newPwd || newPwd.length < 4) {
+          showToast('新密码至少需要 4 位');
+          return;
+        }
+        if (newPwd !== newPwd2) {
+          showToast('两次输入的新密码不一致');
+          return;
+        }
+        adminUser.passwordHash = simpleHash(newPwd);
+        adminUser.updatedAt = new Date().toISOString();
+        saveCloudStoreLocal();
+        broadcastSync({ type: 'user_update', operator: 'admin' });
+        let cloudMsg = '';
+        if (cloudStore.cloudConfig?.enabled && normalizeFirebaseConfig(cloudStore.cloudConfig)) {
+          try {
+            await fbRequest('PUT', '/users/admin', adminUser);
+            cloudMsg = '（已同步到 Firebase 云端）';
+          } catch (e) {
+            cloudMsg = '（本地已改，云端同步失败）';
+          }
+        }
+        document.getElementById('input-admin-old-pwd').value = '';
+        document.getElementById('input-admin-new-pwd').value = '';
+        document.getElementById('input-admin-new-pwd2').value = '';
+        showToast('管理员密码已修改' + cloudMsg);
+      });
+
+      window.addEventListener('storage', (e) => {
+        if (e.key === CLOUD_STORE_KEY) {
+          handleRemoteSyncSignal({ type: 'storage_event' });
+        }
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initManifest();
+      bindEvents();
+      bindAuthAndLedgerEvents();
+      restartCloudPoller();
+      if (cloudStore.cloudConfig?.enabled && normalizeFirebaseConfig(cloudStore.cloudConfig)) {
+        pullFromCloud(true);
+      }
+      renderScreen();
+    });
+  </script>
+</body>
+
+</html>
