@@ -81,34 +81,6 @@
 </head>
 
 <body class="bg-gradient-to-br from-slate-100 via-indigo-50 to-slate-100 text-slate-900 font-sans antialiased selection:bg-indigo-200">
-  <section id="auth-screen" class="min-h-screen bg-slate-950 flex items-center justify-center p-5">
-    <div class="w-full max-w-sm bg-white rounded-3xl p-6 shadow-2xl space-y-5">
-      <div class="text-center"><div class="text-4xl mb-2">📊</div><h1 class="text-xl font-black text-slate-900">号码与生肖金额统计</h1><p class="text-xs text-slate-500 mt-1">登录后同步你的共享账本</p></div>
-      <div id="auth-fields" class="space-y-3">
-        <input id="auth-email" type="email" autocomplete="email" placeholder="邮箱地址" class="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-indigo-500" />
-        <input id="auth-password" type="password" autocomplete="current-password" placeholder="密码（至少 6 位）" class="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-indigo-500" />
-        <button id="auth-login" class="w-full rounded-xl bg-indigo-600 text-white py-3 font-bold text-sm">登录</button>
-        <button id="auth-register" class="w-full rounded-xl bg-indigo-50 text-indigo-700 py-3 font-bold text-sm">注册新账号</button>
-      </div>
-      <div id="book-manager" class="hidden space-y-4">
-        <div><p class="text-sm font-bold text-slate-800">我的共享账本</p><p class="text-xs text-slate-500 mt-1">选择一个账本进入，或创建新账本。</p></div>
-        <div id="book-list" class="space-y-2"></div>
-        <div id="create-book-section" class="border-t pt-3 space-y-2 hidden">
-          <p class="text-sm font-bold text-slate-800">创建新账本</p>
-          <input id="new-book-name" type="text" maxlength="60" placeholder="例如：家庭账本" class="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-indigo-500" />
-          <button id="create-book" class="w-full rounded-xl bg-indigo-600 text-white py-3 font-bold text-sm">创建账本并生成邀请码</button>
-        </div>
-        <div class="border-t pt-3 space-y-2">
-          <p class="text-sm font-bold text-slate-800">加入别人的账本</p>
-          <input id="auth-invite" type="text" autocomplete="off" placeholder="输入对方分享的邀请码" class="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm tracking-wider uppercase outline-none focus:border-indigo-500" />
-          <button id="invite-join" class="w-full rounded-xl bg-slate-100 text-slate-700 py-3 font-bold text-sm">验证并加入账本</button>
-        </div>
-      </div>
-      <p id="auth-message" class="text-xs text-center text-slate-500 min-h-4"></p>
-      <button id="auth-logout" class="hidden w-full text-xs text-slate-400 underline">退出登录</button>
-    </div>
-  </section>
-  <div id="sync-status" class="hidden fixed top-2 right-2 z-[70] rounded-full bg-slate-900/85 text-white text-[10px] px-3 py-1 shadow">云端同步中</div>
   <div id="app" class="max-w-md mx-auto min-h-screen bg-slate-50 shadow-2xl relative flex flex-col">
 
     <!-- 顶部总览仪表盘 -->
@@ -388,7 +360,7 @@
         <div class="flex items-center justify-between shrink-0">
           <div>
             <h3 class="text-base font-bold text-slate-900">粘贴批量录入</h3>
-            <p class="text-[11px] text-slate-500"></p>
+            <p class="text-[11px] text-slate-500">自动区分号码、生肖与数字/汉字金额...</p>
           </div>
           <button id="btn-paste-close"
             class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500">
@@ -399,7 +371,7 @@
         </div>
     
         <textarea id="paste-input" rows="4"
-          placeholder=""
+          placeholder="直接粘贴文本，自动识别号码、生肖和金额（支持汉字数字）..."
           class="w-full rounded-2xl border-2 border-slate-200 bg-slate-50 p-3 text-sm focus:outline-none focus:border-indigo-500 focus:bg-white transition resize-none shrink-0"></textarea>
 
         <div class="flex items-center justify-between text-xs shrink-0">
@@ -534,7 +506,6 @@
     </div>
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
     const STORAGE_KEY = 'lhc_stats_pwa_v1';
     const MAX_HISTORY = 300;
@@ -628,98 +599,16 @@
       }
     }
 
-    let cloudReady = false;
-    let cloudWriteTimer = null;
-    let applyingCloudState = false;
-    // Snapshot/revision tracking lets the database merge independent edits atomically.
-    let lastCloudPayload = null;
-    let localRevision = 0;
-    let syncedRevision = 0;
-    let cloudWriteInFlight = false;
-    let currentBookId = null;
-    let currentBookName = '';
-    let signedInUser = null;
-    // Only these two approved accounts may create new shared books.
-    const BOOK_CREATOR_IDS = new Set([
-      'fbe05ca6-e8d6-40cb-8a3e-d5a3ed9bfcf8',
-      '32afb646-015a-43d5-a495-f215bf911d19'
-    ]);
-    const SHARED_STATE_ROW_ID = '00000000-0000-4000-8000-000000000001';
-    const SUPABASE_URL = 'https://bygbkuygkoizsrwmpvzy.supabase.co';
-    const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_m4bpElkKZIVR4pPmK5EdPA_ocAOtTQI';
-    const supabaseClient = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY) : null;
-
-    function statePayload() {
-      return { baseZodiac: state.baseZodiac, numbers: state.numbers, history: state.history };
-    }
     function saveState() {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(statePayload()));
-      } catch (e) { showToast('本地存储已满或被禁用'); }
-      if (cloudReady && !applyingCloudState) {
-        localRevision++;
-        clearTimeout(cloudWriteTimer);
-        cloudWriteTimer = setTimeout(writeCloudState, 180);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          baseZodiac: state.baseZodiac,
+          numbers: state.numbers,
+          history: state.history
+        }));
+      } catch (e) {
+        showToast('本地存储已满或被禁用');
       }
-    }
-    async function writeCloudState() {
-      cloudWriteTimer = null;
-      if (!cloudReady || !supabaseClient) return;
-      if (cloudWriteInFlight) { cloudWriteTimer = setTimeout(writeCloudState, 120); return; }
-      cloudWriteInFlight = true;
-      let writeSucceeded = false;
-      setSyncStatus('正在同步…');
-      const revisionAtStart = localRevision;
-      const base = lastCloudPayload || { baseZodiac: '马', numbers: {}, history: [] };
-      const next = statePayload();
-      try {
-        const { data, error } = await supabaseClient.rpc('merge_shared_state', {
-          p_book_id: currentBookId,
-          p_row_id: SHARED_STATE_ROW_ID,
-          p_base: base,
-          p_next: next
-        });
-        if (error) throw error;
-        const merged = data && data.payload ? data.payload : data;
-        if (!merged || typeof merged !== 'object') throw new Error('云端合并函数没有返回有效数据');
-        lastCloudPayload = merged;
-        syncedRevision = revisionAtStart;
-        writeSucceeded = true;
-        if (localRevision === revisionAtStart) {
-          applyCloudPayload(merged);
-          setSyncStatus('已同步');
-        } else {
-          // Edits made while the request was in flight are retained and sent next.
-          clearTimeout(cloudWriteTimer);
-          cloudWriteTimer = setTimeout(writeCloudState, 80);
-          setSyncStatus('正在同步后续修改…');
-        }
-      } catch (err) {
-        console.error('Cloud merge failed', err);
-        setSyncStatus('同步失败');
-        showToast('云端同步失败：' + (err.message || '请检查数据库函数和权限'));
-      } finally {
-        cloudWriteInFlight = false;
-        if (writeSucceeded && cloudReady && localRevision > syncedRevision && !cloudWriteTimer) {
-          cloudWriteTimer = setTimeout(writeCloudState, 120);
-        }
-      }
-    }
-    function setSyncStatus(message) {
-      const el = document.getElementById('sync-status');
-      if (!el) return;
-      el.textContent = message;
-      el.classList.remove('hidden');
-      if (message === '已同步') setTimeout(() => el.classList.add('hidden'), 1800);
-    }
-    function applyCloudPayload(payload) {
-      if (!payload || typeof payload !== 'object') return;
-      lastCloudPayload = JSON.parse(JSON.stringify(payload));
-      applyingCloudState = true;
-      state = { baseZodiac: payload.baseZodiac || '马', numbers: payload.numbers || {}, zodiacs: {}, history: Array.isArray(payload.history) ? payload.history.slice(0, MAX_HISTORY) : [] };
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(statePayload()));
-      renderAll();
-      applyingCloudState = false;
     }
 
     function pushHistory(entry) {
@@ -771,30 +660,98 @@
     }
 
     // =========================================================================
-    // 智能文本解析器（适配期号、波色、生肖、井/米/斤单位、句号/逗号混合分隔）
+    // 智能文本解析器 V3
+    // 专注精准识别：号码(1-49) + 金额、生肖 + 金额、波色 + 金额
+    // 忽略几连肖/平特肖/复式等玩法词与地区/标点/空格前后缀，支持数字与汉字数字
     // =========================================================================
+    function parseChineseNumber(raw) {
+      if (raw == null) return NaN;
+      const s = String(raw).trim();
+      if (!s) return NaN;
+      if (/^\d+(?:\.\d+)?$/.test(s)) return Number(s);
+
+      if (s.includes('点')) {
+        const parts = s.split('点');
+        const intPart = parseChineseNumber(parts[0] || '零');
+        const digitMap = { '零':0,'〇':0,'一':1,'壹':1,'二':2,'贰':2,'两':2,'俩':2,'三':3,'叁':3,'四':4,'肆':4,'五':5,'伍':5,'六':6,'陆':6,'七':7,'柒':7,'八':8,'捌':8,'九':9,'玖':9 };
+        let frac = '';
+        for (const ch of (parts[1] || '')) {
+          if (ch in digitMap) frac += digitMap[ch];
+        }
+        return Number(`${intPart}.${frac || 0}`);
+      }
+
+      const digitMap = {
+        '零': 0, '〇': 0,
+        '一': 1, '壹': 1,
+        '二': 2, '贰': 2, '两': 2, '俩': 2,
+        '三': 3, '叁': 3,
+        '四': 4, '肆': 4,
+        '五': 5, '伍': 5,
+        '六': 6, '陆': 6,
+        '七': 7, '柒': 7,
+        '八': 8, '捌': 8,
+        '九': 9, '玖': 9
+      };
+      const unitMap = {
+        '十': 10, '拾': 10,
+        '百': 100, '佰': 100,
+        '千': 1000, '仟': 1000,
+        '万': 10000, '萬': 10000
+      };
+
+      const norm = s.replace(/廿/g, '二十').replace(/卅/g, '三十');
+      if (norm === '半') return 0.5;
+
+      let total = 0;
+      let section = 0;
+      let currentNum = 0;
+      let lastUnit = 1;
+      let hasToken = false;
+
+      for (let i = 0; i < norm.length; i++) {
+        const ch = norm[i];
+        if (ch in digitMap) {
+          currentNum = digitMap[ch];
+          hasToken = true;
+        } else if (ch in unitMap) {
+          const u = unitMap[ch];
+          hasToken = true;
+          if (u === 10000) {
+            section = (section + currentNum) * u;
+            total += section;
+            section = 0;
+          } else {
+            section += (currentNum === 0 ? 1 : currentNum) * u;
+          }
+          currentNum = 0;
+          lastUnit = u;
+        } else {
+          return NaN;
+        }
+      }
+
+      if (!hasToken) return NaN;
+      // 处理口语简写：一百五 = 150，一千二 = 1200
+      if (currentNum > 0 && lastUnit >= 100 && norm.length >= 2 && !(norm[norm.length - 2] in { '零':1, '〇':1 })) {
+        return total + section + currentNum * (lastUnit / 10);
+      }
+      return total + section + currentNum;
+    }
+
     function parseBatchText(rawText) {
-      const numbers = {}, directNumbers = {}, expandedNumbers = {}, zodiacTotals = {}, waveTotals = {};
-      let total = 0, count = 0;
-      const normalized = String(rawText || '')
-        .replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
-        .replace(/[￥]/g, '¥')
-        // 先剔除期号/特码标题，防止期号被当作号码。
-        .replace(/新?\s*\d{1,4}\s*期?\s*(?:特码|正码|平码|号码)/g, ' ')
-        .replace(/(?:澳门|香港|今晚|本期|特码|买号|买|下|压)[:：]?\s*/g, ' ');
+      const numbers = {};
+      const directNumbers = {};
+      const expandedNumbers = {};
+      const zodiacTotals = {};
+      const waveTotals = {};
+      let total = 0;
+      let count = 0;
 
-      const unit = '(?:元|块钱|块|米|斤|两|井|注|点|份|个|元钱)?';
-      // 一条金额规则结束一个目标组；组与组之间允许用点号、逗号、空格或换行。
-      // 示例：40.41...48.各数30.21.33.45.各100井
-      const amountRe = new RegExp(
-        '(?:(各数|各号|各个|各|每个|每|均|共|包|计)\\s*¥?\\s*(\\d+(?:\\.\\d{1,2})?)\\s*' + unit +
-        '|¥\\s*(\\d+(?:\\.\\d{1,2})?)\\s*' + unit +
-        '|(\\d+(?:\\.\\d{1,2})?)\\s*(元|块钱|块|米|斤|两|井|注|点|份|个|元钱))',
-        'g'
-      );
-
-      const add = (n, amount, source) => {
-        if (n < 1 || n > 49) return;
+      const round2 = (v) => Math.round(v * 100) / 100;
+      const addNum = (n, amount, source) => {
+        if (!Number.isFinite(n) || n < 1 || n > 49) return;
+        if (!Number.isFinite(amount) || amount <= 0) return;
         numbers[n] = (numbers[n] || 0) + amount;
         if (source === 'direct') directNumbers[n] = (directNumbers[n] || 0) + amount;
         else expandedNumbers[n] = (expandedNumbers[n] || 0) + amount;
@@ -802,53 +759,140 @@
         count++;
       };
 
-      const addTarget = (rawTarget, amount) => {
-        const target = rawTarget.replace(/^[\s,，。.;；、]+|[\s,，。.;；、]+$/g, '');
-        if (!target) return;
+      const Z_CHARS = ZODIACS.join('');
+      const CN_NUM = '[零〇一二两俩三四五六七八九十拾百佰千仟万萬廿卅]+';
+      const NUM_ANY = `(?:\\d+(?:\\.\\d{1,2})?|${CN_NUM})`;
+      const UNIT = '(?:元钱|块钱|块|元|米|斤|两|井|注|点|份|个|蚊|钱|圆)';
+      const KW_EACH = '(?:每组各数|每组各|每组|每个数各|每个数|每个号各|每个号|各数|各号|各个号|各个|各|每个|每|均|共|计)';
+
+      // 1. 规范化与无关前后缀/玩法词清理
+      let text = String(rawText || '')
+        .replace(/[\u200B-\u200D\uFEFF]/g, '')
+        .replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+        .replace(/[Ａ-Ｚａ-ｚ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+        .replace(/[￥]/g, '¥')
+        .replace(/[＝]/g, '=')
+        .replace(/[—–―－]/g, '-')
+        .replace(/[（]/g, '(')
+        .replace(/[）]/g, ')')
+        .replace(/[【]/g, '[')
+        .replace(/[】]/g, ']')
+        .replace(/[：]/g, ':')
+        .replace(/[，、；;]/g, ',')
+        .replace(/[。\r\n]+/g, ' ')
+        // 剔除期号标题（必须带“期”，避免误删号码）
+        .replace(/新?\s*\d{1,4}\s*期\s*(?:特码|正码|平码|号码|开奖)?/g, ' | ')
+        // 剔除地区/玩法无关前后缀
+        .replace(/(?:新澳门|老澳门|澳门特|澳特|新澳|老澳|澳门|香港特|港特|香港|港澳)(?:\s*[:])?\s*/g, ' | ')
+        .replace(/(?:今晚|本期|特码|正码|平码|买号|下单|下注|买|压|押|打|搞)(?:\s*[:])?\s*/g, ' | ')
+        // 忽略几连肖、平特肖、五肖、复四、复三等玩法词（保留其后的生肖）
+        .replace(/(?:平特[一二三四五六123456]?肖?|[一二三四五六123456]连肖|复[一二三四五六123456]肖?|复式|[一二三四五六123456]肖|连肖|平特|组选|胆拖)\s*[:：,]?\s*/g, ' ')
+        // 单独出现的“澳/港”（如 澳1、10... 或 澳：五肖）
+        .replace(/(?:^|[\s|,:\-])[澳港](?=\s*[:\d(鼠牛虎兔龙蛇马羊猴鸡狗猪红蓝绿包])/g, ' | ');
+
+      const parseTargetSegment = (rawTarget, amount) => {
+        const cleaned = String(rawTarget || '')
+          .replace(/[|]/g, ' ')
+          .replace(/^[\s,.;:、()[\]\-=+]+|[\s,.;:、()[\]\-=+]+$/g, '');
+        if (!cleaned) return false;
         let matched = false;
 
+        // 波色
         for (const wave of ['红波', '蓝波', '绿波']) {
-          if (target.includes(wave)) {
+          if (cleaned.includes(wave)) {
             waveTotals[wave] = (waveTotals[wave] || 0) + amount;
             const color = wave === '红波' ? 'red' : wave === '蓝波' ? 'blue' : 'green';
-            getNumbersByGroup('color:' + color).forEach(n => add(n, amount, 'wave'));
+            getNumbersByGroup('color:' + color).forEach(n => addNum(n, amount, 'wave'));
             matched = true;
           }
         }
 
-        const zodiacRegex = new RegExp(`[${ZODIACS.join('')}]`, 'g');
-        const zMatches = target.match(zodiacRegex) || [];
+        // 生肖
+        const zRe = new RegExp(`[${Z_CHARS}]`, 'g');
+        const zMatches = cleaned.match(zRe) || [];
         zMatches.forEach(z => {
           zodiacTotals[z] = (zodiacTotals[z] || 0) + amount;
-          getNumbersForZodiac(z, state.baseZodiac).forEach(n => add(n, amount, 'zodiac'));
+          getNumbersForZodiac(z, state.baseZodiac).forEach(n => addNum(n, amount, 'zodiac'));
           matched = true;
         });
 
-        // 仅提取明确的1-49号码；点号、顿号、逗号、斜线、空格等均可作分隔符。
-        // 先移除已识别的波色/生肖文字，再读数字，避免把生肖或说明文字混入。
-        const clean = target
+        // 号码（1-49），移除波色、生肖与说明词后提取
+        const numText = cleaned
           .replace(/红波|蓝波|绿波/g, ' ')
-          .replace(zodiacRegex, ' ')
-          .replace(/(?:各数|各号|各个|各|每个|每|均|共|包|计)/g, ' ');
-        const tokens = clean.match(/(?<!\d)0?\d{1,2}(?!\d)/g) || [];
-        tokens.map(Number).filter(n => n >= 1 && n <= 49)
-          .forEach(n => { add(n, amount, 'direct'); matched = true; });
+          .replace(zRe, ' ')
+          .replace(/(?:每组各数|每组各|每组|每个数各|每个数|每个号各|每个号|各数|各号|各个|各|每个|每|均|共|计|包|号|码)/g, ' ');
+        const numTokens = numText.match(/(?<!\d)0?\d{1,2}(?!\d)/g) || [];
+        numTokens.map(Number).filter(n => n >= 1 && n <= 49).forEach(n => {
+          addNum(n, amount, 'direct');
+          matched = true;
+        });
         return matched;
       };
 
-      let cursor = 0, m;
-      while ((m = amountRe.exec(normalized)) !== null) {
-        const amount = Number(m[2] || m[3] || m[5]);
-        if (!Number.isFinite(amount) || amount <= 0) continue;
-        const target = normalized.slice(cursor, m.index);
+      // 2. 处理“包”生肖：例如 包龙40、包狗40、包虎兔各20元
+      const baoRegex = new RegExp(
+        `包\\s*([${Z_CHARS}](?:[\\s,\\-./、]*[${Z_CHARS}])*)\\s*(?:${KW_EACH}|=|--)?\\s*¥?\\s*(${NUM_ANY})\\s*${UNIT}?`,
+        'g'
+      );
+      text = text.replace(baoRegex, (full, zStr, amtStr) => {
+        const amt = parseChineseNumber(amtStr);
+        const zs = zStr.match(new RegExp(`[${Z_CHARS}]`, 'g')) || [];
+        if (Number.isFinite(amt) && amt > 0 && zs.length) {
+          zs.forEach(z => {
+            zodiacTotals[z] = (zodiacTotals[z] || 0) + amt;
+            getNumbersForZodiac(z, state.baseZodiac).forEach(n => addNum(n, amt, 'zodiac'));
+          });
+          return ' | ';
+        }
+        return full;
+      });
+
+      // 3. 处理明确的单对分隔符：31=100斤、43=100斤、15--60米、（15）=25、猴=50
+      const pairRegex = new RegExp(
+        `(\\(\\s*0?\\d{1,2}\\s*\\)|(?<!\\d)0?\\d{1,2}(?!\\d)|红波|蓝波|绿波|[${Z_CHARS}])` +
+        `\\s*(?:={1,2}|-{2,})\\s*¥?\\s*(${NUM_ANY})\\s*${UNIT}?`,
+        'g'
+      );
+      text = text.replace(pairRegex, (full, targetRaw, amtStr) => {
+        const amt = parseChineseNumber(amtStr);
+        if (!Number.isFinite(amt) || amt <= 0) return full;
+        const ok = parseTargetSegment(targetRaw, amt);
+        return ok ? ' | ' : full;
+      });
+
+      // 4. 常规组 + 金额扫描
+      //    额外支持“生肖 + 汉字数字”无关键词/单位形式（如 蛇羊一佰）
+      const amountRe = new RegExp(
+        `(?:(${KW_EACH})\\s*¥?\\s*(${NUM_ANY})\\s*${UNIT}?` +
+        `|¥\\s*(${NUM_ANY})\\s*${UNIT}?` +
+        `|(${NUM_ANY})\\s*(${UNIT})` +
+        `|(?<=[${Z_CHARS}])\\s*(${CN_NUM})\\s*${UNIT}?)`,
+        'g'
+      );
+
+      let cursor = 0;
+      let m;
+      while ((m = amountRe.exec(text)) !== null) {
+        const rawAmt = m[2] || m[3] || m[4] || m[6];
+        const amt = parseChineseNumber(rawAmt);
+        if (!Number.isFinite(amt) || amt <= 0) continue;
+
+        const targetSlice = text.slice(cursor, m.index);
         cursor = amountRe.lastIndex;
-        addTarget(target, amount);
+
+        const parts = targetSlice.split('|').map(p => p.trim()).filter(Boolean);
+        const effectiveTarget = parts.length ? parts[parts.length - 1] : '';
+        parseTargetSegment(effectiveTarget, amt);
       }
 
       return {
-        numbers: Object.fromEntries(Object.entries(numbers).map(([k,v]) => [k, Math.round(v * 100) / 100])),
-        directNumbers, expandedNumbers, zodiacTotals, waveTotals,
-        total: Math.round(total * 100) / 100, count
+        numbers: Object.fromEntries(Object.entries(numbers).map(([k, v]) => [k, round2(v)])),
+        directNumbers: Object.fromEntries(Object.entries(directNumbers).map(([k, v]) => [k, round2(v)])),
+        expandedNumbers: Object.fromEntries(Object.entries(expandedNumbers).map(([k, v]) => [k, round2(v)])),
+        zodiacTotals: Object.fromEntries(Object.entries(zodiacTotals).map(([k, v]) => [k, round2(v)])),
+        waveTotals: Object.fromEntries(Object.entries(waveTotals).map(([k, v]) => [k, round2(v)])),
+        total: round2(total),
+        count
       };
     }
 
@@ -856,26 +900,38 @@
       const text = document.getElementById('paste-input').value;
       const res = parseBatchText(text);
       parsedBatchCache = res;
+
       document.getElementById('paste-summary-pill').textContent =
         `解析合计：¥${fmtAmt(res.total)}（${res.count} 笔号码分配）`;
+
       const box = document.getElementById('paste-preview');
-      const entries = Object.entries(res.numbers).sort((a,b)=>Number(a[0])-Number(b[0]));
-      const directEntries = Object.entries(res.directNumbers || {}).sort((a,b)=>Number(a[0])-Number(b[0]));
-      const expandedEntries = Object.entries(res.expandedNumbers || {}).sort((a,b)=>Number(a[0])-Number(b[0]));
+      const entries = Object.entries(res.numbers).sort((a, b) => Number(a[0]) - Number(b[0]));
+      const directEntries = Object.entries(res.directNumbers || {}).sort((a, b) => Number(a[0]) - Number(b[0]));
+      const expandedEntries = Object.entries(res.expandedNumbers || {}).sort((a, b) => Number(a[0]) - Number(b[0]));
       const zodiacEntries = Object.entries(res.zodiacTotals || {});
       const waveEntries = Object.entries(res.waveTotals || {});
+
       if (!entries.length) {
         box.innerHTML = `<div class="text-slate-400 text-center py-4">未识别到有效号码/波色/生肖 + 金额</div>`;
         return;
       }
-      const colorClass = n => { const c=getBallColor(Number(n)); return c==='red'?'bg-rose-100 text-rose-700 border-rose-200':c==='blue'?'bg-blue-100 text-blue-700 border-blue-200':'bg-emerald-100 text-emerald-700 border-emerald-200'; };
+
+      const colorClass = n => {
+        const c = getBallColor(Number(n));
+        return c === 'red'
+          ? 'bg-rose-100 text-rose-700 border-rose-200'
+          : c === 'blue'
+            ? 'bg-blue-100 text-blue-700 border-blue-200'
+            : 'bg-emerald-100 text-emerald-700 border-emerald-200';
+      };
+
       box.innerHTML = `
-        ${zodiacEntries.length ? `<section class="mb-3"><div class="text-[11px] font-bold text-violet-700 mb-1">生肖分配（每个生肖的全部对应号码均已增加）</div><div class="flex flex-wrap gap-1.5">${zodiacEntries.map(([z,a])=>`<span class="px-2 py-1 rounded-lg bg-violet-100 text-violet-800 border border-violet-200 font-semibold">${z}肖 +¥${fmtAmt(a)}/号</span>`).join('')}</div></section>` : ''}
-        ${waveEntries.length ? `<section class="mb-3"><div class="text-[11px] font-bold text-slate-600 mb-1">波色分配（已展开为号码）</div><div class="flex flex-wrap gap-1.5">${waveEntries.map(([w,a])=>`<span class="px-2 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold">${w} +¥${fmtAmt(a)}/号</span>`).join('')}</div></section>` : ''}
-        ${directEntries.length ? `<section class="mb-3"><div class="text-[11px] font-bold text-sky-700 mb-1">直接号码（来自文本中的数字）</div><div class="flex flex-wrap gap-1.5">${directEntries.map(([n,a])=>`<span class="px-2 py-1 rounded-lg border border-sky-200 bg-sky-50 text-sky-800 font-bold tabular-nums">${pad2(n)}号 +¥${fmtAmt(a)}</span>`).join('')}</div></section>` : ''}
-        ${expandedEntries.length ? `<section class="mb-3"><div class="text-[11px] font-bold text-violet-700 mb-1">生肖/波色展开号码</div><div class="flex flex-wrap gap-1.5">${expandedEntries.map(([n,a])=>`<span class="px-2 py-1 rounded-lg border ${colorClass(n)} font-bold tabular-nums">${pad2(n)}号 +¥${fmtAmt(a)}</span>`).join('')}</div></section>` : ''}
-        <section><div class="text-[11px] font-bold text-slate-700 mb-1">最终号码合计（${entries.length} 项，号码颜色对应波色）</div>
-        <div class="flex flex-wrap gap-1.5">${entries.map(([n,a])=>`<span class="px-2 py-1 rounded-lg border ${colorClass(n)} font-bold tabular-nums">${pad2(n)}号 +¥${fmtAmt(a)}</span>`).join('')}</div></section>`;
+        ${zodiacEntries.length ? `<section class="mb-3"><div class="text-[11px] font-bold text-violet-700 mb-1">生肖分配（每个生肖对应全部号码均已增加）</div><div class="flex flex-wrap gap-1.5">${zodiacEntries.map(([z, a]) => `<span class="px-2 py-1 rounded-lg bg-violet-100 text-violet-800 border border-violet-200 font-semibold">${z}肖 +¥${fmtAmt(a)}/号</span>`).join('')}</div></section>` : ''}
+        ${waveEntries.length ? `<section class="mb-3"><div class="text-[11px] font-bold text-slate-600 mb-1">波色分配（已展开为号码）</div><div class="flex flex-wrap gap-1.5">${waveEntries.map(([w, a]) => `<span class="px-2 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold">${w} +¥${fmtAmt(a)}/号</span>`).join('')}</div></section>` : ''}
+        ${directEntries.length ? `<section class="mb-3"><div class="text-[11px] font-bold text-sky-700 mb-1">直接号码（${directEntries.length} 个）</div><div class="flex flex-wrap gap-1.5">${directEntries.map(([n, a]) => `<span class="px-2 py-1 rounded-lg border border-sky-200 bg-sky-50 text-sky-800 font-bold tabular-nums">${pad2(n)}号 +¥${fmtAmt(a)}</span>`).join('')}</div></section>` : ''}
+        ${expandedEntries.length ? `<section class="mb-3"><div class="text-[11px] font-bold text-violet-700 mb-1">生肖/波色展开号码</div><div class="flex flex-wrap gap-1.5">${expandedEntries.map(([n, a]) => `<span class="px-2 py-1 rounded-lg border ${colorClass(n)} font-bold tabular-nums">${pad2(n)}号 +¥${fmtAmt(a)}</span>`).join('')}</div></section>` : ''}
+        <section><div class="text-[11px] font-bold text-slate-700 mb-1">最终号码合计（${entries.length} 项）</div>
+        <div class="flex flex-wrap gap-1.5">${entries.map(([n, a]) => `<span class="px-2 py-1 rounded-lg border ${colorClass(n)} font-bold tabular-nums">${pad2(n)}号 +¥${fmtAmt(a)}</span>`).join('')}</div></section>`;
     }
 
     function applyBatchPaste(mode) {
@@ -1570,7 +1626,7 @@
       });
       document.getElementById('paste-input').addEventListener('input', updatePastePreview);
       document.getElementById('btn-paste-sample').addEventListener('click', () => {
-        document.getElementById('paste-input').value = '';
+        document.getElementById('paste-input').value = '澳特10-22-15-27各20米 31=100斤 （15）各25 15--60米\n澳1、10、11、13、16各五。平特二肖蛇羊一佰。\n包龙40包狗40 三连肖:虎狗猪。四连肖龙虎狗羊各40斤。';
         updatePastePreview();
       });
       document.getElementById('btn-paste-add').addEventListener('click', () => applyBatchPaste('add'));
@@ -1682,162 +1738,10 @@
       document.getElementById('btn-merge-confirm').addEventListener('click', applyMergeSummary);
     }
 
-    function authMessage(message, isError = false) {
-      const el = document.getElementById('auth-message'); el.textContent = message;
-      el.className = 'text-xs text-center min-h-4 ' + (isError ? 'text-rose-600' : 'text-slate-500');
-    }
-    async function showAuthenticatedUser(user) {
-      signedInUser = user;
-      document.getElementById('auth-screen').classList.remove('hidden');
-      document.getElementById('auth-fields').classList.add('hidden');
-      document.getElementById('book-manager').classList.remove('hidden');
-      document.getElementById('create-book-section').classList.toggle('hidden', !BOOK_CREATOR_IDS.has(user.id));
-      document.getElementById('auth-logout').classList.remove('hidden');
-      await refreshBookList();
-    }
-    async function refreshBookList() {
-      authMessage('正在读取你加入的账本…');
-      const list = document.getElementById('book-list');
-      list.innerHTML = '';
-      const { data: memberships, error } = await supabaseClient.from('book_members').select('book_id, role').eq('user_id', signedInUser.id);
-      if (error) { authMessage('读取账本列表失败：' + error.message, true); return; }
-      if (!memberships || !memberships.length) {
-        list.innerHTML = '<p class="text-xs text-slate-500 bg-slate-50 rounded-xl p-3">你还没有加入任何账本。可以创建一个，或输入别人分享的邀请码。</p>';
-      } else {
-        const ids = memberships.map(x => x.book_id);
-        const { data: books, error: bookError } = await supabaseClient.from('shared_books').select('id,name').in('id', ids);
-        if (bookError) { authMessage('读取账本名称失败：' + bookError.message, true); return; }
-        (books || []).forEach(book => {
-          const item = document.createElement('button');
-          item.type = 'button';
-          item.className = 'w-full text-left border border-slate-200 rounded-xl px-4 py-3 hover:border-indigo-400';
-          item.innerHTML = '<span class="font-bold text-sm text-slate-800"></span><span class="block text-[11px] text-slate-500 mt-1">点击进入此账本</span>';
-          item.querySelector('span').textContent = book.name || '未命名账本';
-          item.addEventListener('click', () => enterSharedBook(book.id, book.name || '共享账本'));
-          list.appendChild(item);
-        });
-      }
-      authMessage(BOOK_CREATOR_IDS.has(signedInUser.id) ? '登录成功。你可以创建账本或加入已有账本。' : '登录成功。你可以使用邀请码加入账本；创建新账本需管理员授权。');
-    }
-    async function createBook() {
-      if (!signedInUser || !BOOK_CREATOR_IDS.has(signedInUser.id)) return authMessage('当前账号没有创建账本和生成邀请码的权限，请联系管理员。', true);
-      const name = document.getElementById('new-book-name').value.trim();
-      if (!name) return authMessage('请先填写账本名称', true);
-      authMessage('正在创建账本并生成邀请码…');
-      const { data, error } = await supabaseClient.rpc('create_shared_book', { p_name: name });
-      if (error) return authMessage('创建失败：' + error.message, true);
-      const result = Array.isArray(data) ? data[0] : data;
-      if (!result || !result.book_id || !result.invite_code) return authMessage('账本已请求创建，但没有收到邀请码，请检查数据库函数返回值。', true);
-      document.getElementById('new-book-name').value = '';
-      await refreshBookList();
-      authMessage('创建成功！邀请码：' + result.invite_code + '（请复制并分享给成员）');
-      if (confirm('账本创建成功！邀请码：' + result.invite_code + '\n\n是否立即进入这个账本？')) await enterSharedBook(result.book_id, name);
-    }
-    async function enterSharedBook(bookId, bookName) {
-      currentBookId = bookId;
-      currentBookName = bookName || '共享账本';
-      cloudReady = false;
-      lastCloudPayload = null;
-      localRevision = 0;
-      syncedRevision = 0;
-      authMessage('正在加载「' + currentBookName + '」…');
-      const { data, error } = await supabaseClient.from('entries').select('payload').eq('book_id', currentBookId).eq('id', SHARED_STATE_ROW_ID).maybeSingle();
-      if (error) { authMessage('读取共享数据失败：' + error.message, true); return; }
-      if (data && data.payload) {
-        applyCloudPayload(data.payload);
-        syncedRevision = localRevision;
-      } else {
-        lastCloudPayload = { baseZodiac: '马', numbers: {}, history: [] };
-      }
-      cloudReady = true;
-      if (!data || !data.payload) await writeCloudState();
-      if (window.sharedStateChannel) await supabaseClient.removeChannel(window.sharedStateChannel);
-      window.sharedStateChannel = supabaseClient.channel('shared-book-state-' + currentBookId)
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'entries', filter: 'book_id=eq.' + currentBookId }, async (change) => {
-          if (change.new && change.new.id === SHARED_STATE_ROW_ID && change.new.payload) {
-            const incoming = change.new.payload;
-            if (JSON.stringify(incoming) === JSON.stringify(lastCloudPayload)) return;
-            if (localRevision > syncedRevision || cloudWriteInFlight) {
-              clearTimeout(cloudWriteTimer);
-              cloudWriteTimer = setTimeout(writeCloudState, 100);
-              return;
-            }
-            applyCloudPayload(incoming);
-            syncedRevision = localRevision;
-            setSyncStatus('收到其他成员更新');
-          }
-        }).subscribe((status) => {
-          if (status === 'SUBSCRIBED') setSyncStatus('已连接共享账本');
-          else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') setSyncStatus('实时连接异常，正在重连…');
-        });
-      document.getElementById('auth-screen').classList.add('hidden');
-      document.getElementById('app').classList.remove('hidden');
-      document.getElementById('sync-status').classList.remove('hidden');
-      setSyncStatus('已连接：' + currentBookName);
+    window.addEventListener('DOMContentLoaded', () => {
+      initManifest();
+      bindEvents();
       renderAll();
-      const header = document.querySelector('#app header');
-      if (header && !document.getElementById('active-book-switch')) {
-        const switcher = document.createElement('button');
-        switcher.id = 'active-book-switch'; switcher.type = 'button';
-        switcher.className = 'text-[10px] bg-white/10 border border-white/20 rounded-full px-2 py-1 mb-2';
-        switcher.textContent = '账本：' + currentBookName + ' · 切换';
-        switcher.addEventListener('click', async () => {
-          cloudReady = false;
-          if (window.sharedStateChannel) await supabaseClient.removeChannel(window.sharedStateChannel);
-          document.getElementById('app').classList.add('hidden');
-          document.getElementById('auth-screen').classList.remove('hidden');
-          await refreshBookList();
-        });
-        header.prepend(switcher);
-      } else if (header) {
-        const switcher = document.getElementById('active-book-switch');
-        switcher.textContent = '账本：' + currentBookName + ' · 切换';
-      }
-    }
-    async function handleLogin(register) {
-      try {
-        if (!window.supabase || !supabaseClient) return authMessage('登录组件加载失败，请检查网络后刷新页面', true);
-        const email = document.getElementById('auth-email').value.trim();
-        const password = document.getElementById('auth-password').value;
-        if (!email || !password) return authMessage('请填写邮箱和密码', true);
-        if (password.length < 6) return authMessage('密码至少需要 6 位', true);
-        authMessage(register ? '正在注册…' : '正在登录…');
-        const response = register ? await supabaseClient.auth.signUp({ email, password }) : await supabaseClient.auth.signInWithPassword({ email, password });
-        if (response.error) return authMessage('操作失败：' + response.error.message, true);
-        if (register && !response.data.session) return authMessage('注册请求已提交！如果项目开启了邮箱验证，请先到邮箱完成验证，再回来登录。');
-        if (response.data.user) await showAuthenticatedUser(response.data.user);
-      } catch (err) {
-        console.error('Auth operation failed:', err);
-        authMessage('操作失败：' + (err && err.message ? err.message : String(err)), true);
-      }
-    }
-    async function handleInviteJoin() {
-      const code = document.getElementById('auth-invite').value.trim().toUpperCase();
-      if (!code) return authMessage('请输入邀请码', true);
-      authMessage('正在验证邀请码…');
-      let result = await supabaseClient.rpc('join_book_by_invite', { p_invite_code: code });
-      if (result.error && /argument|parameter|function/i.test(result.error.message)) result = await supabaseClient.rpc('join_book_by_invite', { invite_code: code });
-      if (result.error) return authMessage('加入失败：' + result.error.message, true);
-      document.getElementById('auth-invite').value = '';
-      await refreshBookList();
-      authMessage('加入成功！现在可以从账本列表进入。');
-    }
-    window.addEventListener('DOMContentLoaded', async () => {
-      initManifest(); bindEvents(); renderAll();
-      if (!supabaseClient) { authMessage('Supabase 登录组件未能加载，请检查网络连接后刷新页面。', true); return; }
-      document.getElementById('app').classList.add('hidden');
-      document.getElementById('auth-login').addEventListener('click', () => handleLogin(false));
-      document.getElementById('auth-register').addEventListener('click', () => handleLogin(true));
-      document.getElementById('invite-join').addEventListener('click', handleInviteJoin);
-      document.getElementById('create-book').addEventListener('click', createBook);
-      document.getElementById('auth-logout').addEventListener('click', async () => { cloudReady = false; if (window.sharedStateChannel) await supabaseClient.removeChannel(window.sharedStateChannel); await supabaseClient.auth.signOut(); location.reload(); });
-      document.getElementById('auth-password').addEventListener('keydown', e => { if (e.key === 'Enter') handleLogin(false); });
-      const { data: { session } } = await supabaseClient.auth.getSession();
-      if (session && session.user) await showAuthenticatedUser(session.user);
-      else authMessage('请使用邮箱和密码登录');
-      supabaseClient.auth.onAuthStateChange((_event, sessionNow) => {
-        if (!sessionNow) { cloudReady = false; document.getElementById('auth-screen').classList.remove('hidden'); document.getElementById('app').classList.add('hidden'); }
-      });
     });
   </script>
 </body>
